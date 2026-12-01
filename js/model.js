@@ -9,7 +9,6 @@
      gap = actual - expected  ->  ahead if gap >= tol, behind if gap <= -tol;  tol = max(3 points, one day's progress)
    Study hours and runs follow the plan's own (non-linear) pace instead of a straight line. */
 import * as store from './store.js';
-import * as arc from './arc.js';
 import { errDue } from './drill.js';
 import { revisionQueue } from './revise.js';
 import { errorTally, leakyIds, leakMap } from './leaks.js';
@@ -670,9 +669,6 @@ function computeAll() {
   const msStatus = (m) => (m.done ? 'done' : m.date === t ? 'today' : m.date < t ? 'missed' : 'upcoming');
   M.milestones = sortBy(builtinMs.concat(userMs).filter((m) => m.date), (m) => m.date).map((m) => Object.assign(m, { status: msStatus(m) }));
 
-  // ---------- Winter Arc ----------
-  M.arc = arc.compute(t);
-
   // ---------- notifications ----------
   const notes = [];
   if (M.overdueCount) notes.push({ id: 'overdue', icon: 'alert', tone: 'warn', title: plural(M.overdueCount, 'chapter') + ' overdue', body: 'Catch up: spread them over the days left', href: '#/study-plan' });
@@ -685,8 +681,6 @@ function computeAll() {
   if (yd && !yd.logged) notes.push({ id: 'unlogged', icon: 'clock', tone: 'warn', title: 'Yesterday isn’t logged', body: fmtD(yd.date) + ' · add your hours', href: '#/log?date=' + yd.date });
   const rt = runs.find((r) => r.date === t);
   if (rt && rt.km == null && rt.session !== 'Extra') notes.push({ id: 'run', icon: 'activity', tone: 'info', title: (rt.date === M.run5k.R.race ? '5 km race today · target 30:00' : rt.isTT ? 'Time trial today' : 'Run today · ' + rt.session), body: 'Log it after your run', href: rt.date >= M.run5k.R.start && rt.date <= M.run5k.R.last ? '#/run-5k' : '#/health' });
-  const at = M.arc && M.arc.today;
-  if (at && !at.clean && at.need > 0 && new Date().getHours() >= 18) notes.push({ id: 'arc', icon: 'snow', tone: 'info', title: 'Winter Arc · ' + plural(at.need, 'more habit') + ' for a clean day', body: at.done + ' of ' + M.arc.n + ' done today · streak ' + M.arc.streak, href: '#/winter-arc' });
   const behindGoals = M.goals.filter((g) => g.status === 'behind' || g.status === 'overdue');
   if (behindGoals.length) notes.push({ id: 'goals', icon: 'target', tone: 'warn', title: plural(behindGoals.length, 'goal') + ' behind schedule', body: behindGoals.slice(0, 2).map((g) => g.title).join(' · '), href: '#/goals' });
   const errDueN = store.list('errors').filter((e) => errDue(e, t)).length;

@@ -1,4 +1,4 @@
-/* Chart cards shared by several tabs: the 110-day study heatmap (Winter Arc momentum board, Analytics consistency),
+/* Chart cards shared by several tabs: the 110-day study heatmap (Level & Badges momentum board, Analytics consistency),
    the six per-paper small multiples (Mock Tests, Analytics) and the per-paper bullet list (Analytics scoreboard). */
 import { html, fmt1, fmtD, fmtDS, sortBy, typeName, plural } from '../util.js';
 import { card, chip, status, empty } from '../components.js';

@@ -1,7 +1,7 @@
 /* Boot and global event handling: storage → store → shell → router, one delegated listener per event type,
    data binding for plan records (data-bind="sec|id|field|type"), keyboard shortcuts, live countdown seconds,
    XP / level / badge celebrations, the voice (voice.js: greeting, daily briefing, praise; Brief me · V) and
-   Hyper study mode (hyper.js: one full screen with the timer, subjects, today and the days left · P). */
+   Hyper study mode (hyper.js: one full screen with the timer, subjects, today and the days left · H, or P). */
 import * as store from './store.js';
 import { model } from './model.js';
 import { $, $$, esc, plural, todayStr, debounce, isDate, addDays, now, nowMin } from './util.js';
@@ -41,7 +41,7 @@ function runNow(it) {
 }
 // the voice (voice.js): "Brief me" always speaks; the switch turns the greeting, briefing and praise on or off
 const briefMe = () => { if (!voice.supported()) { toast('This browser can’t speak. Try Chrome or Edge.', { tone: 'warn' }); return; } voice.brief(); };
-// Hyper study (P): one full screen for studying; from the deep focus screen it takes over the running session
+// Hyper study (H, or P): one full screen for studying; from the deep focus screen it takes over the running session
 const toggleHyper = () => { if (focus.shown()) { focus.hide(); hyper.open(); } else hyper.toggle(); };
 const toggleVoice = () => {
   voice.set('voiceOn', !voice.on());
@@ -51,7 +51,7 @@ const toggleVoice = () => {
 const commands = () => [
   { label: 'What now?', hint: 'The best thing to do right now', icon: 'zap', fn: () => runNow(whatNow(model(), nowMin()).top) },
   { label: 'Brief me about today', hint: 'Voice · today’s goal, blocks and what’s next · V', icon: 'volume', fn: briefMe },
-  { label: hyper.isOpen() ? 'Leave Hyper study' : 'Hyper study mode', hint: 'Full screen · timer, subjects, today’s goal, days left · P', icon: 'maximize', fn: toggleHyper },
+  { label: hyper.isOpen() ? 'Leave Hyper study' : 'Hyper study mode', hint: 'Full screen · timer, subjects, today’s goal, days left · H', icon: 'maximize', fn: toggleHyper },
   voice.supported() ? { label: voice.on() ? 'Turn the voice off' : 'Turn the voice on', hint: 'Greeting, praise and the daily briefing on this device', icon: voice.on() ? 'volumeX' : 'volume', fn: toggleVoice } : null,
   { label: 'Fill in tonight’s 10 PM log', hint: 'Quick log · L', icon: 'logbook', fn: () => openQuickLog() },
   { label: 'Start deep focus', hint: 'Full screen · one paper, one chapter or general study', icon: 'target', fn: () => focus.openSetup() },
@@ -194,7 +194,7 @@ document.addEventListener('keydown', (e) => {
   }
   if (gPending) {
     clearTimeout(gPending); gPending = 0;
-    const to = { d: 'dashboard', p: 'study-plan', l: 'log', m: 'mocks', s: 'subjects', a: 'analytics', w: 'winter-arc', c: 'calendar' }[k];
+    const to = { d: 'dashboard', p: 'study-plan', l: 'log', m: 'mocks', s: 'subjects', a: 'analytics', c: 'calendar' }[k];
     if (to) { e.preventDefault(); go('#/' + to); }
     return;
   }
@@ -202,7 +202,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key === '/') { e.preventDefault(); GLOBAL.palette(); }
   else if (k === 'l') { e.preventDefault(); openQuickLog(); }
   else if (k === 't') { e.preventDefault(); toggleTheme(); }
-  else if (k === 'p') { e.preventDefault(); toggleHyper(); }   // Hyper study mode, again to leave
+  else if (k === 'h' || k === 'p') { e.preventDefault(); toggleHyper(); }   // Hyper study mode (H, or P as before), again to leave
   else if (k === 'v') { e.preventDefault(); if (voice.speaking()) voice.stop(); else briefMe(); }   // Brief me, again to stop
   else if (e.key === '?') { e.preventDefault(); shortcutsHelp(); }
   else if (e.key === '[' || e.key === ']') { if (feel.step(e.key === ']' ? 1 : -1)) e.preventDefault(); }

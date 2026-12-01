@@ -1,22 +1,27 @@
-/* Hyper study mode (P): one full screen for the study day, with the rest of the app out of the way.
+/* Hyper study mode (H, or P): one full screen for the study day, with the rest of the app out of the way.
    - Timer: a session on the paper and chapter picked in Subjects (or general study) for 25, 50 or 90 minutes
      (your timer lengths), then pause, "Lost focus", end early or a 5-minute break. It is the same deep focus
      timer as everywhere else (timer.js): the minutes go to today's study hours, and a finished session opens
-     the usual completion screen on top (focus.js).
-   - Subjects: the six papers with R1 chapters done and this week's focus time; the chosen paper's chapters
-     (today's first, then in progress, overdue and next) to tick off, tap to pick for the next session, or ▶ to
-     start one on right away.
-   - Today's goal: the day's hours against the target, the running session's minutes shown as they build, and its
-     study to-do list (studyday.js); today's run when one is planned (log the km and time here); push-ups with
+     the usual completion screen on top (focus.js). The dial is a watch face: minute ticks stay lit for the time
+     left, a marker in the paper's colour rides the arc, and today's sessions sit underneath as coloured blocks.
+   - Subjects: the six papers, each with a ring of R1 chapters done and this week's focus time; the chosen
+     paper's chapters (today's first, then in progress, overdue and next) to tick off, tap to pick for the next
+     session, or ▶ to start one on right away.
+   - Today's goal: the day's hours as one block per target hour (the running session's minutes shown lighter as
+     they build), today's timetable as a strip with a needle at the time now, and the study to-do list
+     (studyday.js); today's run when one is planned (log the km and time here); push-ups as a ring with
      +5 / +10 / +20.
-   - Days left: a live countdown to Paper 1, the journey day and the R1 deadline.
-   While a session is on, the top bar carries a small timer on narrower screens and the browser tab shows the
-   time left. P, Esc or Exit leaves; Space starts or pauses the timer; F full screen; B a 5-minute break;
+   - Days left: a live countdown to Paper 1 and the journey as a dot a day, with the full papers, the R1 deadline
+     and the finish line marked (split-flap days on the Exam hall board).
+   While a session is on, a hairline along the top bar fills with it, the top bar carries a small timer on
+   narrower screens and the browser tab shows the time left. H, P, Esc or Exit leaves; Space starts or pauses
+   the timer; F full screen; B a 5-minute break;
    following a link leaves too. It stays open through a
    reload (pref 'hyper') and keeps the screen awake where the browser allows it. Menus, dialogs, toasts, the
    voice caption and the deep focus screens sit above it; the app underneath is inert while it is open. */
-import { html, raw, esc, fmt1, fmtN, fmtD, fmtDS, fmtMins, fmtClock, plural, mmss, diff, nowMin, now, clamp01, sortBy } from './util.js';
+import { html, raw, esc, fmt1, fmtN, fmtD, fmtDS, fmtMins, fmtClock, plural, mmss, diff, addDays, nowMin, now, clamp01, sortBy } from './util.js';
 import { icon } from './icons.js';
+import * as board from './board.js';
 import { confirm, toast } from './components.js';
 import { pref, setPref } from './prefs.js';
 import * as store from './store.js';
@@ -25,7 +30,7 @@ import { model } from './model.js';
 import { weekBySubject } from './focus.js';
 import { blockState, studyPlan, noHrs, shortGoal, midSentence } from './studyday.js';
 
-const C = 2 * Math.PI * 120;
+const C = 2 * Math.PI * 116, CT = 2 * Math.PI * 133;
 let el = null, unsub = null, clockT = 0, soonT = 0, lock = null, pending = false, prevFocus = null, blockKey = '';
 let curName = '', baseTitle = '', shownTitle = '', askedTitle = '', popped = null, fsMine = false, titleObs = null;
 
@@ -53,11 +58,30 @@ const endsAt = (s) => { const e = new Date(s.endsAt); return fmtClock(e.getHours
 const sessionMins = () => { const s = timer.state(); return live() && timer.MODES[s.mode].focus ? Math.max(0, Math.floor((s.dur - timer.remaining()) / 60)) : 0; };
 
 // ---------- 1. timer ----------
+// the dial: a watch face with sixty minute ticks that stay lit for the time that's left (a mask that timer.js shrinks
+// with the ring), the arc of the session, and a marker at its tip in the paper's colour (timer.js turns it)
+function dial(on, r, dur, c) {
+  const f = on ? clamp01(r / dur) : 1, mi = CT / 60, ma = CT / 12, ring = (k) => (on ? ' data-timer-ring data-c="' + k.toFixed(2) + '"' : '');
+  const ticks = (cls) => '<circle class="hy-tk ' + cls + '" cx="140" cy="140" r="133" stroke-width="5" stroke-dasharray="1.4 ' + (mi - 1.4).toFixed(3) + '" stroke-dashoffset="0.7"/>' +
+    '<circle class="hy-tk hy-tk-m ' + cls + '" cx="140" cy="140" r="133" stroke-width="11" stroke-dasharray="2.4 ' + (ma - 2.4).toFixed(3) + '" stroke-dashoffset="1.2"/>';
+  return raw('<svg viewBox="0 0 280 280" aria-hidden="true"><defs><mask id="hy-lit" maskUnits="userSpaceOnUse" x="0" y="0" width="280" height="280">' +
+    '<circle' + ring(CT) + ' cx="140" cy="140" r="133" fill="none" stroke="#fff" stroke-width="16" stroke-dasharray="' + CT.toFixed(2) + '" stroke-dashoffset="' + (CT * (1 - f)).toFixed(2) + '"/></mask></defs>' +
+    '<g fill="none" transform="rotate(-90 140 140)">' + ticks('dim') + '<g mask="url(#hy-lit)">' + ticks('lit') + '</g>' +
+    '<circle cx="140" cy="140" r="116" stroke="var(--hero-track)" stroke-width="6"/>' +
+    '<circle class="hy-arc"' + ring(C) + ' cx="140" cy="140" r="116" stroke="var(--on-hero)" stroke-width="6" stroke-linecap="round" stroke-dasharray="' + C.toFixed(2) + '" stroke-dashoffset="' + (C * (1 - f)).toFixed(2) + '"/>' +
+    '<g class="hy-knob"' + (on ? ' data-timer-knob' : '') + ' style="transform:rotate(' + (360 * f).toFixed(2) + 'deg)"><circle cx="256" cy="140" r="8.5" fill="' + esc(c) + '" stroke="var(--hero)" stroke-width="3.5"/></g></g></svg>');
+}
+// today's focus sessions as blocks, each as wide as its minutes, in its paper's colour
+function sessionStrip(M, today) {
+  if (!today.length) return '';
+  const name = (x) => { const w = M.WMAP[x.subject]; return w ? w.code + ' ' + w.short : 'General study'; };
+  return html`<div class="hy-strip" role="img" aria-label="${'Today’s sessions: ' + today.map((x) => name(x) + ' ' + fmtMins(x.minutes)).join(', ')}">${today.slice(-16).map((x) => { const w = M.WMAP[x.subject]; return html`<i style="${'flex-grow:' + Math.max(1, +x.minutes || 0) + ';--c:' + (w ? w.c : 'var(--on-hero-2)')}" title="${name(x) + ' · ' + fmtMins(x.minutes)}"></i>`; })}</div>`;
+}
 function timerPanel(M, P) {
   const s = timer.state(), on = live(), run = timer.running(), isBreak = on && !timer.MODES[s.mode].focus;
   const L = on ? (s.deep ? label(M, s.focus) : { name: timer.MODES[s.mode].label, sub: isBreak ? 'Stand up, drink water, rest your eyes' : 'Counts towards today’s study hours', c: 'var(--on-hero-2)' }) : label(M, P);
   const N = label(M, P), next = on && (N.name + N.sub !== L.name + L.sub) ? N : null;   // picked in Subjects for after this one
-  const mins = minutes(M), r = on ? timer.remaining() : mins * 60, dur = on ? s.dur : mins * 60, off = (C * (1 - r / dur)).toFixed(2);
+  const mins = minutes(M), r = on ? timer.remaining() : mins * 60, dur = on ? s.dur : mins * 60;
   const today = store.list('sessions').filter((x) => x.date === M.t && timer.MODES[x.mode] && timer.MODES[x.mode].focus), fm = today.reduce((a, x) => a + (+x.minutes || 0), 0);
   const ctl = !on
     ? html`<div class="seg" role="group" aria-label="Session length">${lengths(M).map((n) => html`<button type="button" id="${'hy-len-' + n}" data-hy="len" data-v="${n}" aria-pressed="${String(n === mins)}">${n} min</button>`)}</div>
@@ -69,15 +93,22 @@ function timerPanel(M, P) {
     <div class="hy-ph"><h2 id="hy-h-timer">${icon('timer')}Timer</h2><span class="hy-state">${on ? (run ? (isBreak ? 'On a break' : 'In focus') : 'Paused') : 'Ready'}</span></div>
     <div class="hy-tbody">
       <div class="hy-what"><b><i class="dot" style="--c:${L.c}"></i>${L.name}</b><span>${L.sub}</span></div>
-      <div class="hy-ring${run ? ' on' : ''}"><svg viewBox="0 0 280 280" aria-hidden="true"><circle cx="140" cy="140" r="120" fill="none" stroke="var(--hero-track)" stroke-width="8"/><circle ${raw(on ? 'data-timer-ring data-c="' + C.toFixed(2) + '"' : '')} cx="140" cy="140" r="120" fill="none" stroke="var(--on-hero)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${C.toFixed(2)}" stroke-dashoffset="${on ? off : 0}" transform="rotate(-90 140 140)"/></svg>
+      <div class="hy-ring${run ? ' on' : ''}${on ? ' hy-live' : ''}">${dial(on, r, dur, isBreak ? 'var(--good-mark)' : L.c.indexOf('--ink') >= 0 || L.c.indexOf('--on-hero') >= 0 ? 'var(--on-hero)' : L.c)}
         <div class="hy-time"><span ${raw(on ? 'data-timer-text' : '')} role="timer" aria-live="off">${mmss(r)}</span><small>${on ? (run ? 'ends ' + endsAt(s) : 'paused') : 'minutes'}</small></div></div>
       ${ctl}
       ${next ? html`<p class="hy-next"><span>Next</span> ${next.name}${next.sub !== 'Any chapter' && next.sub !== 'Any paper' ? ' · ' + next.sub : ''}</p>` : ''}
-      <p class="hy-sess">${today.length ? 'Today · ' + plural(today.length, 'session') + ' · ' + fmtMins(fm) + ' focused' : 'No focus sessions yet today'}<span class="kbd-hint" aria-hidden="true"> · <kbd class="kbd">Space</kbd> ${!on ? 'starts' : run ? 'pauses' : 'resumes'}</span></p>
+      <div class="hy-sess">${sessionStrip(M, today)}<p>${today.length ? 'Today · ' + plural(today.length, 'session') + ' · ' + fmtMins(fm) + ' focused' : 'No focus sessions yet today'}<span class="kbd-hint" aria-hidden="true"> · <kbd class="kbd">Space</kbd> ${!on ? 'starts' : run ? 'pauses' : 'resumes'}</span></p></div>
     </div></section>`;
 }
 
 // ---------- 2. subjects ----------
+// a paper's R1 chapters done, as a small ring in the paper's colour
+function donut(pct, c) {
+  const k = 2 * Math.PI * 14, p = clamp01(pct);
+  return raw('<svg class="hy-donut" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="14" fill="none" stroke="var(--track)" stroke-width="4.5"/>' +
+    (p > 0 ? '<circle class="hy-donut-v" cx="18" cy="18" r="14" fill="none" stroke="' + esc(c) + '" stroke-width="4.5" stroke-linecap="' + (p > 0.03 ? 'round' : 'butt') + '" stroke-dasharray="' + (k * p).toFixed(2) + ' ' + k.toFixed(2) + '" transform="rotate(-90 18 18)" style="--len:' + (k * p).toFixed(2) + '"/>' : '') +
+    '<text x="18" y="18" dy=".35em" text-anchor="middle">' + Math.round(p * 100) + '</text></svg>');
+}
 function chapterList(M, subject) {
   const t = M.t, ch = M.chapters.filter((c) => c.subject === subject);
   const todays = ch.filter((c) => c.planned === t), rank = (c) => (c.status === 'progress' ? 0 : c.flag === 'overdue' ? 1 : 2);
@@ -92,9 +123,9 @@ function subjectsPanel(M, P) {
     const sel = P.subject === w.key, fm = wk[w.key] || 0;
     const say = w.code + ' ' + w.short + ': ' + w.done + ' of ' + w.chapters + ' R1 chapters done' + (w.overdue ? ', ' + w.overdue + ' overdue' : '') + ', ' + (fm ? fmtMins(fm) : 'no') + ' focus this week';
     return html`<button type="button" class="hy-paper${w.overdue ? ' late' : ''}" id="${'hy-p-' + w.paper}" data-hy="paper" data-k="${w.key}" aria-pressed="${String(sel)}" aria-label="${say}" title="${say}">
-      <span class="hy-paper-h"><i class="dot" style="--c:${w.c}"></i><b>${w.code}</b>${w.short}</span>${w.overdue ? html`<span class="hy-late" aria-hidden="true">${w.overdue}</span>` : ''}
-      <span class="hy-bar" aria-hidden="true"><i style="width:${(clamp01(w.pct) * 100).toFixed(1)}%"></i></span>
-      <span class="hy-paper-f" aria-hidden="true"><span>${w.done}/${w.chapters}</span><span>${icon('clock')}${fm ? fmtMins(fm) : '0m'}</span></span></button>`;
+      ${donut(w.pct, w.c)}
+      <span class="hy-paper-t"><span class="hy-paper-h"><b>${w.code}</b>${w.short}</span>
+      <span class="hy-paper-f" aria-hidden="true"><span>${w.done}/${w.chapters}</span><span>${icon('clock')}${fm ? fmtMins(fm) : '0m'}</span></span></span>${w.overdue ? html`<span class="hy-late" aria-hidden="true">${w.overdue}</span>` : ''}</button>`;
   };
   // tap a chapter's name to make it the next session; ▶ starts a session on it straight away
   const row = (c) => {
@@ -126,17 +157,41 @@ function itemRow(M, it, head) {
   if (it.kind === 'plan' && head && noHrs(parts[0]).replace(/:$/, '').endsWith(head)) { parts = [it.sub || 'Done with this block']; small = ''; }
   return html`<li class="check${it.done ? ' done' : ''}">${ctl}<span class="li-main"><b>${parts[0]}</b>${small ? html`<small>${small}</small>` : ''}</span>${it.priority === 'high' ? html`<span class="prio p-high">HIGH</span>` : ''}</li>`;
 }
+// the day's target as one block per hour: studied hours fill in, the running session's minutes show lighter ahead of them
+function hourBlocks(hrs, sess, tgt, hit, say) {
+  const n = Math.max(1, Math.ceil(tgt - 1e-9)), live = hrs + sess / 60, out = [];
+  for (let i = 0; i < n; i++) {
+    const sz = Math.min(1, tgt - i), a = clamp01((hrs - i) / sz), b = clamp01((live - i) / sz) - a;
+    out.push(html`<i style="${'flex-grow:' + sz.toFixed(2)}">${a > 0 ? html`<b style="${'width:' + (a * 100).toFixed(1) + '%'}"></b>` : ''}${b > 0 ? html`<s style="${'left:' + (a * 100).toFixed(1) + '%;width:' + (b * 100).toFixed(1) + '%'}"></s>` : ''}</i>`);
+  }
+  return html`<div class="hy-hours${hit ? ' hit' : ''}" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(clamp01(tgt ? hrs / tgt : 0) * 100)}" aria-label="${say}">${out}</div>`;
+}
+// today's timetable as one strip: blocks behind you filled, the one you're in filling up, a needle at the time now
+const LIGHT_KINDS = ['other', 'log', 'workout'];
+function dayStrip(B) {
+  const bl = B.blocks || [];
+  if (!bl.length) return '';
+  const a = bl[0].from, z = Math.max(...bl.map((b) => b.end)), span = Math.max(1, z - a), P = (m) => (((m - a) / span) * 100).toFixed(2);
+  const say = 'Today’s blocks, ' + fmtClock(a) + ' to ' + fmtClock(z) + (B.cur ? '; now ' + B.cur.label + ' until ' + fmtClock(B.cur.end) : B.next ? '; next ' + B.next.label + ' at ' + fmtClock(B.next.from) : '; day done');
+  const blk = (b) => {
+    const st = B.n >= b.end ? 'done' : B.n >= b.from ? 'cur' : '', lt = LIGHT_KINDS.includes(b.kind) ? ' lt' : '';
+    return html`<i class="${st + lt}" style="${'left:' + P(b.from) + '%;width:calc(' + (((b.end - b.from) / span) * 100).toFixed(2) + '% - 2px)'}" title="${b.label + ' · ' + b.title + ' · ' + fmtClock(b.from) + '–' + fmtClock(b.end)}">${st === 'cur' ? html`<b style="${'width:' + (((B.n - b.from) / Math.max(1, b.end - b.from)) * 100).toFixed(1) + '%'}"></b>` : ''}</i>`;
+  };
+  return html`<div class="hy-day" role="img" aria-label="${say}"><div class="hy-day-t">${bl.map(blk)}${B.n >= a && B.n <= z ? html`<span class="hy-day-now" style="${'left:' + P(B.n) + '%'}"></span>` : ''}</div>
+    <div class="hy-day-f" aria-hidden="true"><span>${fmtClock(a)}</span><span class="hy-day-c">${B.cur ? html`<b>${B.cur.label}</b> until ${fmtClock(B.cur.end)}` : B.next ? html`Next <b>${B.next.label}</b> at ${fmtClock(B.next.from)}` : 'Day done'}</span><span>${fmtClock(z)}</span></div></div>`;
+}
 function goalPanel(M, S) {
-  const d = M.todayDay, r = d ? d.rec : store.dayRec(M.t), hrs = +r.hrs || 0, tgt = d ? d.target : 0;
+  const d = M.todayDay, r = d ? d.rec : store.dayRec(M.t), hrs = +r.hrs || 0, tgt = d ? d.target : 0, B = blockState(M);
   const names = [...new Set(S.groups.map((g) => shortGoal(g.title)))].map((x, i) => (i ? midSentence(x) : x));
   const say = names.length > 1 ? names.slice(0, -1).join(', ') + ', then ' + names[names.length - 1] : names[0] || (d ? 'Study ' + fmt1(tgt) + ' h' : 'Nothing planned today');
-  const hit = tgt && hrs >= tgt, sess = sessionMins(), w1 = clamp01(tgt ? hrs / tgt : 0), w2 = clamp01(tgt ? (hrs + sess / 60) / tgt : 0) - w1;
+  const hit = tgt && hrs >= tgt, sess = sessionMins();
   const togo = Math.max(0, tgt - hrs - sess / 60);
   return html`<section class="hy-panel hy-goal" aria-labelledby="hy-h-goal">
     <div class="hy-ph"><h2 id="hy-h-goal">${icon('target')}Today’s goal</h2><span class="lbl">${d ? d.label : 'Outside the plan'}${S.total ? ' · ' + S.done + ' / ' + S.total + ' done' : ''}</span></div>
     <div class="hy-hrs"><b data-pop="hrs" data-v="${fmt1(hrs)}">${fmt1(hrs)}</b><span>/ ${fmt1(tgt)} h studied</span><span class="grow"></span>${sess ? html`<span class="chip ink" title="Added to today’s hours when the session ends">+${fmtMins(sess)} now</span>` : ''}${hit ? html`<span class="chip good">${icon('check')}Target hit</span>` : tgt ? html`<span class="chip">${togo ? fmt1(togo) + ' h to go' : 'Target in reach'}</span>` : ''}</div>
-    <div class="meter ${hit ? 'good' : ''}" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(w1 * 100)}" aria-label="${fmt1(hrs) + ' of ' + fmt1(tgt) + ' hours studied today' + (sess ? ', plus ' + plural(sess, 'minute') + ' in this session' : '')}"><i style="width:${(w1 * 100).toFixed(1)}%"></i>${w2 > 0 ? html`<i class="hy-pend" style="left:${(w1 * 100).toFixed(1)}%;width:${(w2 * 100).toFixed(1)}%"></i>` : ''}</div>
+    ${tgt ? hourBlocks(hrs, sess, tgt, hit, fmt1(hrs) + ' of ' + fmt1(tgt) + ' hours studied today' + (sess ? ', plus ' + plural(sess, 'minute') + ' in this session' : '')) : html`<div class="meter" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="No study target today"><i style="width:0%"></i></div>`}
     <p class="hy-say">${say}</p>
+    ${d ? dayStrip(B) : ''}
     <div class="hy-scroll" data-scroll="goal">${S.groups.length ? S.groups.map((g) => html`<div class="hy-grp"><p class="hy-gh">${g.tag ? html`<span class="lbl">${g.tag}</span>` : ''}<b>${g.title}</b></p><ul class="hy-list">${g.items.map((it) => itemRow(M, it, g.title))}</ul></div>`) : html`<p class="hy-empty">${icon('calcheck')}No study tasks planned for today.</p>`}</div>
   </section>`;
 }
@@ -157,30 +212,48 @@ function runPanel(M, R) {
     <div class="hy-run-f"><span class="hy-chk"><button type="button" class="cbx" role="checkbox" id="hy-run-done" aria-checked="${String(done)}" data-act="workout-toggle" data-date="${t}" aria-label="${done ? 'Mark the run not done' : 'Mark the run done'}">${icon('check')}</button><span>${done ? 'Run done' : 'Mark it done'}</span></span>${total != null ? html`<span class="chip good">${icon('check')}${mmss(total)} · ${mmss(pace)} /km</span>` : ''}<a class="btn sm ghost" href="#/run-5k">5K plan${icon('arrowR')}</a></div>
   </section>`;
 }
+// push-ups against today's target as a ring, with the share done in the middle
+function pushRing(n, T, hit) {
+  const k = 2 * Math.PI * 26, p = clamp01(T ? n / T : 0);
+  return html`<span class="hy-pring${hit ? ' hit' : ''}" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(p * 100)}" aria-label="${fmtN(n) + ' of ' + fmtN(T) + ' push-ups'}">${raw('<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" fill="none" stroke="var(--track)" stroke-width="6"/>' +
+    (p > 0 ? '<circle class="hy-pring-v" cx="32" cy="32" r="26" fill="none" stroke-width="6" stroke-linecap="round" stroke-dasharray="' + (k * p).toFixed(2) + ' ' + k.toFixed(2) + '" transform="rotate(-90 32 32)" style="--len:' + (k * p).toFixed(2) + '"/>' : '') + '</svg>')}<em aria-hidden="true">${hit ? icon('check') : Math.round(p * 100) + '%'}</em></span>`;
+}
 function pushPanel(M) {
   const d = M.todayDay, r = d ? d.rec : store.dayRec(M.t), n = +r.pushups || 0, T = d ? d.pushT : M.pushToday, hit = T && n >= T;
   return html`<section class="hy-panel hy-push" aria-labelledby="hy-h-push">
     <div class="hy-ph"><h2 id="hy-h-push">${icon('strength')}Push-ups</h2>${hit ? html`<span class="chip good">${icon('check')}Target hit</span>` : html`<span class="lbl">${fmtN(Math.max(0, T - n))} to go</span>`}</div>
-    <div class="hy-big"><b data-pop="push" data-v="${n}">${fmtN(n)}</b><span>/ ${fmtN(T)} today</span></div>
-    <div class="meter ${hit ? 'good' : ''}" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(clamp01(T ? n / T : 0) * 100)}" aria-label="${fmtN(n) + ' of ' + fmtN(T) + ' push-ups'}"><i style="width:${(clamp01(T ? n / T : 0) * 100).toFixed(1)}%"></i></div>
+    <div class="hy-push-row">${pushRing(n, T, hit)}<div class="hy-big"><b data-pop="push" data-v="${n}">${fmtN(n)}</b><span>/ ${fmtN(T)} today</span></div></div>
     <div class="hy-push-b" role="group" aria-label="Add push-ups">${[5, 10, 20].map((k) => html`<button type="button" class="btn sm" id="${'hy-push-' + k}" data-hy="push" data-v="${k}" aria-label="${'Add ' + k + ' push-ups'}">+${k}</button>`)}<button type="button" class="btn sm" id="hy-push-undo" data-hy="push" data-v="-5" aria-label="Take away 5 push-ups" ${raw(n ? '' : 'disabled')}>−5</button>${hit ? '' : html`<button type="button" class="btn sm primary" id="hy-push-all" data-hy="push" data-v="all">${icon('check')}All ${fmtN(T)}</button>`}</div>
   </section>`;
 }
 
 // ---------- 4. days left ----------
+// the journey as one dot a day, in two rows: the days behind you filled, today ringed, the full papers, the R1
+// deadline and the finish line marked
+function journeyDots(M) {
+  const J = M.journey, st = M.st, n = J.days, cur = J.num ? J.num - 1 : M.t < J.start ? -1 : n;
+  const at = (date) => diff(J.start, date), r1 = at(st.syllabusDeadline), fin = at(J.finish), mk = {};
+  M.mocks.forEach((m) => { if (m.date) mk[at(m.date)] = m; });
+  const dots = [];
+  for (let i = 0; i < n; i++) {
+    const kind = i === fin ? 'fin' : i === r1 ? 'r1' : mk[i] ? 'mk' : '', what = i === fin ? 'Finish line' : i === r1 ? 'R1 deadline' : mk[i] ? 'Full paper · ' + mk[i].subject : '';
+    const w = kind === 'mk' && M.WMAP[mk[i].subject];
+    dots.push(html`<i class="${(i < cur ? 'gone' : i === cur ? 'now' : '') + (kind ? ' ' + kind : '')}" style="${'--i:' + i + (w ? ';--c:' + w.c : '')}" title="${'Day ' + (i + 1) + ' · ' + fmtDS(addDays(J.start, i)) + (what ? ' · ' + what : '')}"></i>`);
+  }
+  const say = (J.num ? 'Day ' + J.num + ' of ' + n : M.t < J.start ? 'The journey starts ' + fmtDS(J.start) : 'Journey complete') + '; R1 deadline on day ' + (r1 + 1) + ', finish line on day ' + (fin + 1);
+  return html`<div class="hy-dots" style="${'--n:' + Math.ceil(n / 2)}" role="img" aria-label="${say}">${dots}</div>`;
+}
 function countdownPanel(M) {
-  const at = M.examAt, s = Math.floor(Math.max(0, at - now()) / 1000), J = M.journey, st = M.st, syl = diff(M.t, st.syllabusDeadline);
+  const at = M.examAt, s = Math.floor(Math.max(0, at - now()) / 1000), J = M.journey, st = M.st, syl = diff(M.t, st.syllabusDeadline), fl = board.boardOn();
   const p = { d: Math.floor(s / 86400), h: Math.floor((s % 86400) / 3600), m: Math.floor((s % 3600) / 60), s: s % 60 }, two = (v) => String(v).padStart(2, '0');
   return html`<section class="hy-panel hy-cd" aria-labelledby="hy-h-cd">
     <div class="hy-ph"><h2 id="hy-h-cd">${icon('cap')}Days left</h2><span class="lbl">Paper 1 · ${fmtD(st.examDate)} · ${fmtClock(at.getHours() * 60 + at.getMinutes())}</span></div>
-    <div class="hy-cd-row">
-      <div class="hy-cd-main" data-cd-at="${at.getTime()}" role="timer" aria-label="${p.d + ' days, ' + p.h + ' hours and ' + p.m + ' minutes to Paper 1'}">
-        <b class="hy-cd-d" data-cd="d">${p.d}</b><span class="hy-cd-u">${p.d === 1 ? 'day' : 'days'}</span>
-        <span class="hy-cd-hms" aria-hidden="true"><b data-cd="h">${two(p.h)}</b>h <b data-cd="m">${two(p.m)}</b>m <b data-cd="s">${two(p.s)}</b>s</span></div>
-      <div class="hy-cd-side">
-        <div class="meter thin" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(J.elapsed * 100)}" aria-label="${Math.round(J.elapsed * 100) + '% of the journey gone'}"><i style="width:${(J.elapsed * 100).toFixed(1)}%"></i></div>
-        <p class="hy-cd-f"><span>${J.num ? html`Day <b>${J.num}</b> of ${J.days}` : M.t < J.start ? 'Day 1 on ' + fmtDS(J.start) : 'Journey complete'}</span><span>${syl > 0 ? 'R1 deadline in ' + plural(syl, 'day') : syl === 0 ? 'R1 deadline today' : 'R1 deadline passed'}</span></p></div>
-    </div>
+    <div class="hy-cd-main" data-cd-at="${at.getTime()}" role="timer" aria-label="${p.d + ' days, ' + p.h + ' hours and ' + p.m + ' minutes to Paper 1'}">
+      ${fl ? html`<b class="hy-cd-d">${raw(board.flaps(p.d))}</b>` : html`<b class="hy-cd-d" data-cd="d">${p.d}</b>`}<span class="hy-cd-u">${p.d === 1 ? 'day' : 'days'}</span>
+      <span class="hy-cd-hms" aria-hidden="true"><span><b data-cd="h">${two(p.h)}</b><small>h</small></span><span><b data-cd="m">${two(p.m)}</b><small>m</small></span><span><b data-cd="s">${two(p.s)}</b><small>s</small></span></span></div>
+    ${J.days ? journeyDots(M) : ''}
+    <div class="hy-dots-k" aria-hidden="true"><span><i class="now"></i>Today</span><span><i class="mk"></i>Full paper</span><span><i class="r1"></i>R1 deadline</span><span><i class="fin"></i>Finish line</span></div>
+    <p class="hy-cd-f"><span>${J.num ? html`Day <b>${J.num}</b> of ${J.days}` : M.t < J.start ? 'Day 1 on ' + fmtDS(J.start) : 'Journey complete'}</span><span>${syl > 0 ? 'R1 deadline in ' + plural(syl, 'day') : syl === 0 ? 'R1 deadline today' : 'R1 deadline passed'}</span></p>
   </section>`;
 }
 
@@ -193,14 +266,16 @@ function screen() {
   const M = model(), P = pick(M), B = blockState(M), S = studyPlan(M, B), R = todayRun(M), run = timer.running(), on = live(), s = timer.state(), fs = !!document.fullscreenElement;
   blockKey = (B.cur ? B.cur.label : '') + '|' + (B.next ? B.next.label : '');
   curName = on ? (s.deep ? label(M, s.focus).name : timer.MODES[s.mode].label) : '';
-  return html`<header class="hy-top${on ? ' live' : ''}">
+  // while a session is on, a hairline along the bottom of the top bar fills up with it (timer.js moves it each second)
+  const lc = on && !timer.MODES[s.mode].focus ? 'var(--good-mark)' : on && s.deep ? label(M, s.focus).c : 'var(--ink)', bar = on ? html`<span class="hy-prog${run ? '' : ' paused'}" aria-hidden="true"><b data-timer-bar style="${'transform:scaleX(' + (1 - timer.remaining() / s.dur).toFixed(4) + ');--c:' + (lc.indexOf('--ink') >= 0 ? 'var(--ink)' : lc)}"></b></span>` : '';
+  return html`<header class="hy-top${on ? ' live' : ''}">${bar}
       <span class="hy-tag"><i class="hy-pulse${run ? ' on' : ''}" aria-hidden="true"></i>Hyper<span class="hy-tw"> study</span></span>
       <span class="hy-now"><span class="hy-date">${fmtD(M.t)} · </span><span data-hy-clock>${fmtClock(nowMin())}</span>${M.todayDay ? html`<span class="hy-blk"> · ${nowLine(B)}</span>` : ''}</span>
       <span class="grow"></span>
       ${on ? html`<button type="button" class="hy-mini" id="hy-mini" data-hy="toggle" aria-label="${(run ? 'Pause' : 'Resume') + ' the timer, ' + curName}" title="${run ? 'Pause' : 'Resume'}"><span data-timer-text>${mmss(timer.remaining())}</span>${icon(run ? 'pause' : 'play')}</button>` : ''}
       ${fsOK() ? html`<button type="button" class="btn sm ghost" id="hy-fs" data-hy="fs" aria-pressed="${String(fs)}" aria-label="Full screen" aria-keyshortcuts="F" title="${fs ? 'Leave full screen · F' : 'Full screen, nothing else on the screen · F'}">${icon(fs ? 'minimize' : 'maximize')}<span class="hy-bl">Full screen</span><kbd class="kbd kbd-hint" aria-hidden="true">F</kbd></button>` : ''}
       ${'speechSynthesis' in window ? html`<button type="button" class="btn sm ghost hy-brief" id="hy-brief" data-act="brief" aria-label="Brief me" aria-keyshortcuts="V" title="Read today out loud · V">${icon('volume')}<span class="hy-bl">Brief me</span><kbd class="kbd kbd-hint" aria-hidden="true">V</kbd></button>` : ''}
-      <button type="button" class="btn sm" id="hy-exit" data-hy="exit" aria-label="Exit Hyper study" aria-keyshortcuts="P Escape" title="Leave Hyper study · P or Esc">${icon('x')}<span class="hy-bl">Exit</span><kbd class="kbd kbd-hint" aria-hidden="true">P</kbd></button>
+      <button type="button" class="btn sm" id="hy-exit" data-hy="exit" aria-label="Exit Hyper study" aria-keyshortcuts="H P Escape" title="Leave Hyper study · H, P or Esc">${icon('x')}<span class="hy-bl">Exit</span><kbd class="kbd kbd-hint" aria-hidden="true">H</kbd></button>
     </header>
     <div class="hy-grid${R ? '' : ' no-run'}">${timerPanel(M, P)}${subjectsPanel(M, P)}${goalPanel(M, S)}${R ? runPanel(M, R) : ''}${pushPanel(M)}${countdownPanel(M)}</div>`;
 }
@@ -284,7 +359,7 @@ export function open() {
   el = document.createElement('div');
   el.className = 'hyper intro'; el.id = 'hyper'; el.tabIndex = -1;
   popped = null;
-  setTimeout(() => { if (el) el.classList.remove('intro'); }, 900);   // the cards rise in once, on opening
+  setTimeout(() => { if (el) el.classList.remove('intro'); }, 1300);   // the cards rise in once, on opening (and the rings draw, the dots pop in)
   el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Hyper study mode');
   el.addEventListener('click', onClick);
   el.addEventListener('focusout', () => { if (pending) setTimeout(() => { if (pending) render(); }, 0); });
@@ -299,6 +374,7 @@ export function open() {
   if (tt && window.MutationObserver) { titleObs = new MutationObserver(title); titleObs.observe(tt, { childList: true, characterData: true, subtree: true }); }
   wake(true);
   render();
+  if (board.boardOn()) board.settle(el.querySelector('.hy-cd'));   // on the Exam hall board the days turn over into place
   setTimeout(() => { const b = el && (el.querySelector('#hy-toggle') || el.querySelector('#hy-go')); if (b) b.focus({ preventScroll: true }); }, 30);
 }
 export function close() {
@@ -308,7 +384,7 @@ export function close() {
   el.remove(); el = null;
   title();
   if (fsMine && document.fullscreenElement) document.exitFullscreen().catch(() => {});
-  if (going) toast('Hyper study closed · the timer keeps running. P brings it back', { icon: 'timer', ms: 3500 });
+  if (going) toast('Hyper study closed · the timer keeps running. H brings it back', { icon: 'timer', ms: 3500 });
   clearTimeout(soonT); soonT = 0; pending = false;
   document.body.classList.remove('hyper-on');
   setInert(false);

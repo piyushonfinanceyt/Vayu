@@ -1,4 +1,4 @@
-/* Health & Lifestyle: the Winter Arc summary, the 2 km time trial against its weekly target curve, steps by week,
+/* Health & Lifestyle: the 2 km time trial against its weekly target curve, steps by week,
    this week's workouts, push-ups, workouts and meals, you vs August, the whole run plan (43 sessions) and the run guide. */
 import { html, raw, esc, fmt1, fmtN, fmtD, fmtDS, plural, mondayOf, addDays, sum, mmss, pct, DOW, parse } from '../util.js';
 import { icon } from '../icons.js';
@@ -19,8 +19,7 @@ function runRow(M, r) {
 export default {
   head(M) { return { title: 'Health & Lifestyle', sub: raw(esc('Runs, workouts, steps, push-ups and meals · ' + M.workoutsDone + ' workouts done · ' + fmt1(M.run.totalKm) + ' km run')) }; },
   render(M) {
-    const st = M.st, rn = M.run, Z = M.arc;
-    const arcCard = html`<section class="card hero arc-sum" aria-label="Winter Arc"><div class="between wrap"><span class="lbl">${icon('snow')} Winter Arc</span>${linkBtn('#/winter-arc', 'Open the arc')}</div><div class="row wrap" style="gap:24px;margin-top:8px"><p class="arc-dn"><b style="font-size:56px">${String(Math.min(Math.max(Z.dayNum, 0), Z.days)).padStart(2, '0')}</b><small>/ ${Z.days}</small></p><dl class="arc-stats grow" style="color:inherit"><div><dt style="color:var(--on-hero-2)">Streak</dt><dd>${Z.streak}</dd></div><div><dt style="color:var(--on-hero-2)">Clean days</dt><dd>${Z.clean}<small style="color:var(--on-hero-2)"> / ${Math.max(Z.elapsed, 0)}</small></dd></div><div><dt style="color:var(--on-hero-2)">Average</dt><dd>${Z.avg == null ? '–' : Z.avg + '%'}</dd></div><div><dt style="color:var(--on-hero-2)">Rank</dt><dd style="font-size:18px">${Z.rank.n}</dd></div></dl></div></section>`;
+    const st = M.st, rn = M.run;
     const gap = rn.best == null ? 'no time trial yet' : rn.best <= st.runGoal ? 'goal reached' : mmss((rn.best - st.runGoal) * 60) + ' to go';
     const avgPush = M.days.filter((d) => d.rec.pushups != null);
     const tiles = html`<div class="tiles six">
@@ -46,6 +45,6 @@ export default {
     const plan = card({ title: 'Run plan · all ' + M.runs.filter((r) => r.session !== 'Extra').length + ' sessions', icon: 'calendar', sub: 'The 5K plan runs to 30 Nov (see 5K Run), then the 2 km plan resumes', actions: linkBtn('#/run-5k', '5K Run'),
       body: html`${weeksN.map((w) => { const rs = M.runs.filter((r) => r.week === w), key = 'rw' + w; return html`<details class="grp" data-key="${key}" ${raw(isOpen(key, w === curW) ? 'open' : '')}><summary><b>Week ${w}</b><span class="muted small">${rs.map((r) => DOW[parse(r.date).getDay()] + ' ' + r.session).join(' · ')}</span><span class="grow"></span><span class="chip">${rs.filter((r) => r.km != null).length} / ${rs.length} logged</span></summary><div class="grp-body runs">${rs.map((r) => runRow(M, r))}</div></details>`; })}` });
     const guide = card({ title: 'Run guide', icon: 'info', body: html`<ul class="guide">${(store.D.runGuide || []).map((g) => html`<li>${String(g).replace(/^•\s*/, '')}</li>`)}</ul>` });
-    return html`${arcCard}${tiles}<div class="grid">${ttCard}${wk}</div><div class="grid">${stepsCard}${augCard}</div>${plan}${guide}`;
+    return html`${tiles}<div class="grid">${ttCard}${wk}</div><div class="grid">${stepsCard}${augCard}</div>${plan}${guide}`;
   }
 };

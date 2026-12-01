@@ -6,7 +6,7 @@
    Then three bands, each a jump-bar section:
    Now: What now? and Next up, beside today's timetable with a live "now" line.
    Today: today's study (the day's goal and its to-do list, block by block), the four target meters, the 10 PM log,
-   today's run, the Winter Arc habits.
+   today's run.
    Progress: Can I finish?, the next milestones, level, streak and badges (and Piyush on Finance from 13 Jan).
    Customise hides cards and changes their order within a band (dashlayout.js, saved on this device). */
 import { html, raw, esc, fmt1, fmtN, fmtD, fmtDS, fmtDL, fmtLong, plural, mmss, pct, diff, addDays, mondayOf, nowMin, fmtClock, greeting, now, typeName, clamp01, todayStr, sortBy, reducedMotion } from '../util.js';
@@ -18,7 +18,6 @@ import { card, chip, status, ring, meter, empty, linkBtn, toast } from '../compo
 import { spot, miniBars } from '../charts.js';
 import { recSeg, numField, hoursStepper, bind, dayStatusChip } from './parts.js';
 import * as store from '../store.js';
-import * as arc from '../arc.js';
 import * as pwa from '../pwa.js';
 import { promptWeek } from '../weekly.js';
 import { whatNow } from '../whatnow.js';
@@ -313,32 +312,16 @@ function rankTiles(M) {
   const K = M.kpi, rankName = String(M.rank ? M.rank.name : '').replace(/^\S+\s/, ''), nextName = M.nextRank ? String(M.nextRank.name).replace(/^\S+\s/, '') : '';
   const nb = M.badges.length, left = nb - M.badgeCount;
   return html`<div class="tiles rank-tiles">
-    <a class="tile hero" href="#/winter-arc"><span class="lbl">${icon('award')}Level and rank</span><span class="value">Level ${M.level}<small> · ${rankName}</small></span>
+    <a class="tile hero" href="#/level"><span class="lbl">${icon('award')}Level and rank</span><span class="value">Level ${M.level}<small> · ${rankName}</small></span>
       ${meter(M.lvProg, { label: 'XP to the next level' })}
       <span class="tile-foot"><span>${fmtN(M.xp)} XP · ${fmtN(M.lvNext - M.xp)} to level ${M.level + 1}</span>${nextName ? html`<span>· ${nextName} at level ${M.nextRank.level}</span>` : ''}</span></a>
-    <a class="tile" href="#/winter-arc"><span class="lbl">${icon('flame')}Study streak</span><span class="value"><span data-count="${K.streak.cur}">${K.streak.cur}</span><small> ${K.streak.cur === 1 ? 'day' : 'days'}</small></span>
+    <a class="tile" href="#/level"><span class="lbl">${icon('flame')}Study streak</span><span class="value"><span data-count="${K.streak.cur}">${K.streak.cur}</span><small> ${K.streak.cur === 1 ? 'day' : 'days'}</small></span>
       ${meter(K.streak.pct, { label: 'Streak towards the next milestone' })}
       <span class="tile-foot"><span>Best ${K.streak.best} · next milestone ${K.streak.next} days</span></span></a>
-    <a class="tile" href="#/winter-arc"><span class="lbl">${icon('trophy')}Badges</span><span class="value"><span data-count="${M.badgeCount}">${M.badgeCount}</span><small> / ${nb}</small></span>
+    <a class="tile" href="#/level"><span class="lbl">${icon('trophy')}Badges</span><span class="value"><span data-count="${M.badgeCount}">${M.badgeCount}</span><small> / ${nb}</small></span>
       ${meter(M.badgeCount / Math.max(1, nb), { label: 'Badges unlocked' })}
       <span class="tile-foot"><span>${left ? plural(left, 'badge') + ' still to unlock' : 'Every badge unlocked'}</span></span></a>
   </div>`;
-}
-function arcCard(M) {
-  const Z = M.arc;
-  if (!Z.active) return card({ cls: 'span-6', title: 'Winter Arc', icon: 'snow', body: empty(Z.todayIdx < 0 ? 'Starts ' + fmtD(Z.start) + '.' : 'Arc complete · ' + Z.clean + ' clean days.', linkBtn('#/winter-arc', 'Open the arc'), 'snow') });
-  const k = M.t, done = Z.doneCount(k), need = Z.today.need;
-  const item = (h) => {
-    const v = Z.val(k, h), d = Z.isDone(h, v), L = h.link && arc.LINKS[h.link];
-    if (h.kind === 'check') return html`<li class="check ${d ? 'done' : ''}"><button type="button" class="cbx" role="checkbox" aria-checked="${String(d)}" data-act="arc-toggle" data-id="${h.id}" aria-label="${h.name}">${icon('check')}</button><span class="li-main"><b>${h.name}</b>${L ? html`<small>${icon('link')} from the 10 PM log · ${L.label}</small>` : ''}</span></li>`;
-    return html`<li class="check ${d ? 'done' : ''}"><span class="cbx" aria-hidden="true" ${raw(d ? 'style="background:var(--ink);border-color:var(--ink);color:var(--bg)"' : '')}>${icon('check')}</span><span class="li-main"><b>${h.name}</b><small>${fmt1(v)} / ${fmt1(h.target)} ${h.unit}${L ? ' · from the 10 PM log' : ''}</small></span><span class="mini-step"><button type="button" class="icon-btn sm" data-act="arc-step" data-dir="-1" data-id="${h.id}" aria-label="Less ${h.name}" ${raw(v <= 0 ? 'aria-disabled="true"' : '')}>${icon('minus')}</button><button type="button" class="icon-btn sm" data-act="arc-step" data-dir="1" data-id="${h.id}" aria-label="More ${h.name}">${icon('plus')}</button></span></li>`;
-  };
-  return card({
-    cls: 'span-6 arc-card', title: 'Winter Arc · day ' + Z.dayNum + ' of ' + Z.days, icon: 'snow',
-    sub: Z.today.perfect ? 'Perfect day · +25 XP bonus' : Z.today.clean ? 'Clean day locked in' : plural(need, 'more habit') + ' for a clean day',
-    actions: html`<span class="chip">${icon('flame')}Streak ${Z.streak}</span><span class="chip">${Z.rank.n}</span>`,
-    body: html`${meter(done / Math.max(1, Z.n), { target: Z.c.threshold / 100, targetLabel: 'clean day', label: done + ' of ' + Z.n + ' arc habits done' })}<ul class="arc-list">${Z.c.habits.map(item)}</ul>`
-  });
 }
 function milestonesCard(M) {
   const up = M.milestones.filter((m) => !m.hidden && m.date >= M.t).slice(0, 5);
@@ -397,7 +380,7 @@ export default {
     const W = whatNow(M, nowMin()), wnOn = isShown('whatnow'), S = studyPlan(M, B);
     const parts = {
       whatnow: whatNowCard(M, W), next: nextUp(M, B, wnOn ? W.top.title : ''), timetable: timetableCard(M, B),
-      meters: html`<div class="meters">${targetMeters(M)}</div>`, plan: studyCard(M, S), log: logCard(M), run: runCard(M), arc: arcCard(M),
+      meters: html`<div class="meters">${targetMeters(M)}</div>`, plan: studyCard(M, S), log: logCard(M), run: runCard(M),
       finish: hoursCard(M), coming: milestonesCard(M), rank: rankTiles(M), content: contentCard(M)
     };
     const meta = {
@@ -415,10 +398,6 @@ export default {
   after(page, M, q, enter) {
     playTurn(page);
     if (enter && board.boardOn() && !(page && page.querySelector('[data-flap-turn]'))) board.settle(page && page.querySelector('.ds-cd'));
-  },
-  actions: {
-    'arc-toggle': (el) => { const k = todayStr(), h = arc.config().habits.find((x) => x.id === el.dataset.id); if (h) arc.setVal(k, h, arc.val(k, h) >= 1 ? 0 : 1); },
-    'arc-step': (el) => { const k = todayStr(), h = arc.config().habits.find((x) => x.id === el.dataset.id); if (h) arc.setVal(k, h, Math.max(0, arc.r2(arc.val(k, h) + (+el.dataset.dir) * h.step))); }
   },
   changes: {
     import: async (el) => {

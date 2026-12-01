@@ -63,6 +63,9 @@ export function tick() {
   const r = remaining(), s = state();
   document.querySelectorAll('[data-timer-text]').forEach((el) => { el.textContent = mmss(r); });
   document.querySelectorAll('[data-timer-ring]').forEach((el) => { const c = +el.dataset.c; el.setAttribute('stroke-dashoffset', (c * (1 - r / s.dur)).toFixed(2)); });
+  // Hyper study: the marker at the tip of the arc, and the hairline along the top bar
+  document.querySelectorAll('[data-timer-knob]').forEach((el) => { el.style.transform = 'rotate(' + (360 * r / s.dur).toFixed(2) + 'deg)'; });
+  document.querySelectorAll('[data-timer-bar]').forEach((el) => { el.style.transform = 'scaleX(' + (1 - r / s.dur).toFixed(4) + ')'; });
   const dock = $('#dock-timer');
   if (dock) { const on = running(); if (on !== dock.classList.contains('running')) { dock.classList.toggle('running', on); dock.innerHTML = String(icon('timer')) + (on ? '<span class="run-dot"></span>' : ''); } dock.dataset.tip = on ? 'Focus · ' + mmss(r) + ' left' : 'Focus timer'; }
 }

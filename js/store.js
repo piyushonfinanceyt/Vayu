@@ -8,7 +8,8 @@
                                      effort, notes, walked, doneOn)
      settings                        overrides on top of the plan settings (paths like phases.2.hrs)
      goals, tasks, schedule, habits, habitLogs, notes, milestones, lifeAreas, progress, sessions, resources, finance,
-     arc, journal, logs, errors,     collections of records with id / createdAt / updatedAt
+     arc (the removed Winter Arc, kept so old data survives sync and backups), journal, logs, errors,
+                                     collections of records with id / createdAt / updatedAt
      cards (flashcards), tests (chapter tests)
    Every write bumps `version` and notifies subscribers; the model (model.js) is recomputed from it.
    For merging copies between devices (merge.js, sync.js): plan records stamp each written field in _f, deletions
@@ -185,7 +186,7 @@ export function setRec(sec, id, field, value) {
   S[sec][id] = rec;
   batch(() => {
     touch(sec, String(id), rec);
-    // log once: a logged run also ticks that day's workout (and with it the Winter Arc workout habit);
+    // log once: a logged run also ticks that day's workout;
     // autoTick remembers which day the run ticked, so moving the run moves the tick
     if (sec === 'runs' && (field === 'km' || field === 'min' || field === 'doneOn') && rec.km != null) {
       const day = rec.doneOn || id, was = rec.autoTick;

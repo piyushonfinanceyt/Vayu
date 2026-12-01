@@ -21,9 +21,9 @@ export const ROUTES = [
   { id: 'habits', title: 'Habit Tracker', short: 'Habits', icon: 'habits', group: 1, examHide: true, sub: 'Daily habits, streaks and completion' },
   { id: 'journal', title: 'Journal', short: 'Journal', icon: 'journal', group: 2, sub: 'Mood, reflections and voice notes · one page a day' },
   { id: 'finance', title: 'Finance', short: 'Finance', icon: 'finance', group: 2, sub: 'Income, spending and savings' },
-  { id: 'health', title: 'Health & Lifestyle', short: 'Health', icon: 'health', group: 2, sub: 'Running, workouts, steps, push-ups and the Winter Arc' },
+  { id: 'health', title: 'Health & Lifestyle', short: 'Health', icon: 'health', group: 2, sub: 'Running, workouts, steps, push-ups and meals' },
   { id: 'run-5k', title: '5K Run', short: '5K', icon: 'activity', group: 2, sub: '5 km in 30:00 on 28 Nov · plan, run log and progress' },
-  { id: 'winter-arc', title: 'Winter Arc', short: 'Arc', icon: 'snow', group: 2, sub: 'Your 92-day challenge, levels, ranks and badges' },
+  { id: 'level', title: 'Level & Badges', short: 'Level', icon: 'award', group: 2, sub: 'Study streak, level, XP, badges and boss defeats' },
   { id: 'resources', title: 'Resources', short: 'Library', icon: 'folder', group: 2, sub: 'Links, books and study material' },
   { id: 'calendar', title: 'Calendar', short: 'Calendar', icon: 'calendar', group: 2, sub: 'Everything on your timeline' },
   { id: 'analytics', title: 'Analytics', short: 'Analytics', icon: 'analytics', group: 3, sub: 'Readiness, trends and consistency' },
@@ -69,7 +69,7 @@ export function buildShell() {
     '<button type="button" data-act="palette" data-tip="Search · Ctrl K" aria-label="Search and commands (Ctrl K)">' + icon('search') + '</button>' +
     '<button type="button" data-act="quicklog" data-hold="quick" data-tip="Quick log · L · right-click for more" aria-label="Quick log (L). Right-click or hold for more quick actions">' + icon('plus') + '</button>' +
     '<button type="button" data-act="timer" data-tip="Focus timer" aria-label="Focus timer" id="dock-timer">' + icon('timer') + '</button>' +
-    '<button type="button" data-act="hyper" data-tip="Hyper study · P" aria-label="Hyper study mode (P)" aria-keyshortcuts="P">' + icon('maximize') + '</button>' +
+    '<button type="button" data-act="hyper" data-tip="Hyper study · H" aria-label="Hyper study mode (H)" aria-keyshortcuts="H P">' + icon('maximize') + '</button>' +
     '<button type="button" data-act="go-errors" data-tip="Error Book" aria-label="Error Book" id="dock-errors">' + icon('alert') + '</button>' +
     '<hr>' +
     '<button type="button" data-act="theme" data-tip="Theme · T" aria-label="Switch theme (T)" id="dock-theme"></button>';
@@ -153,7 +153,7 @@ export function quickMenu(anchor, acts) {
     { label: 'Enter mock marks', hint: 'Mock Tests', icon: 'mocks', fn: acts.marks },
     { label: 'Log a lost mark', hint: 'Error Book', icon: 'alert', fn: acts.mistake },
     { label: 'Make a flashcard', hint: 'Revision', icon: 'bookmark', fn: acts.card },
-    acts.hyper ? { label: 'Hyper study mode', hint: 'Timer, subjects, today, days left', icon: 'maximize', kbd: 'P', fn: acts.hyper } : null,
+    acts.hyper ? { label: 'Hyper study mode', hint: 'Timer, subjects, today, days left', icon: 'maximize', kbd: 'H', fn: acts.hyper } : null,
     acts.brief ? { label: 'Brief me', hint: 'Today, read out loud', icon: 'volume', kbd: 'V', fn: acts.brief } : null
   ].filter(Boolean), { cls: 'quick-pop', align: 'end' });
 }
@@ -185,7 +185,7 @@ export function notifications(anchor, M) {
 export function profileMenu(anchor, M, actions) {
   menu(anchor, [
     { heading: (M.st.player || 'You') + ' · ' + (M.st.subtitle || '') },
-    { label: 'Level ' + M.level + ' · ' + String(M.rank ? M.rank.name : '').replace(/^\S+\s/, ''), hint: M.xp.toLocaleString('en-IN') + ' XP · ' + M.badgeCount + ' of ' + M.badges.length + ' badges', icon: 'award', href: '#/winter-arc' },
+    { label: 'Level ' + M.level + ' · ' + String(M.rank ? M.rank.name : '').replace(/^\S+\s/, ''), hint: M.xp.toLocaleString('en-IN') + ' XP · ' + M.badgeCount + ' of ' + M.badges.length + ' badges', icon: 'award', href: '#/level' },
     '-',
     { label: 'Settings', icon: 'settings', href: '#/settings' },
     { label: 'Backup and restore', icon: 'database', href: '#/tools' },
@@ -199,7 +199,7 @@ export function shortcutsHelp() {
   const row = (k, t) => '<li class="between" style="padding:8px 0;border-top:1px solid var(--line)"><span>' + esc(t) + '</span><span class="row" style="gap:4px">' + k.map((x) => '<span class="kbd">' + esc(x) + '</span>').join('') + '</span></li>';
   modal({ title: 'Keyboard shortcuts', body: raw('<ul>' + [
     [['Ctrl', 'K'], 'Search and commands'], [['/'], 'Search'], [['L'], 'Quick log for today'], [['T'], 'Switch light / dark theme'],
-    [['P'], 'Hyper study mode (again or Esc to leave)'], [['Space'], 'Start or pause the timer in Hyper study'], [['F'], 'Full screen in Hyper study'], [['B'], '5-minute break in Hyper study'],[['V'], 'Brief me about today (again to stop)'],
+    [['H'], 'Hyper study mode (P works too; again or Esc to leave)'], [['Space'], 'Start or pause the timer in Hyper study'], [['F'], 'Full screen in Hyper study'], [['B'], '5-minute break in Hyper study'],[['V'], 'Brief me about today (again to stop)'],
     [['G', 'D'], 'Go to Dashboard'], [['G', 'P'], 'Go to Study Plan'], [['G', 'L'], 'Go to Daily Log'], [['G', 'M'], 'Go to Mock Tests'], [['G', 'S'], 'Go to Subjects'],
     [['['], 'Previous day (Plan, Log)'], [[']'], 'Next day (Plan, Log)'], [['←', '→'], 'Step through chart points'], [['Esc'], 'Close'], [['?'], 'This list']
   ].map((x) => row(x[0], x[1])).join('') + '</ul>') });

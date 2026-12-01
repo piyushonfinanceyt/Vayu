@@ -23,7 +23,7 @@ const VIEWS = {
   errors: () => import('./views/errors.js'),
   goals: () => import('./views/goals.js'),
   habits: () => import('./views/habits.js'),
-  'winter-arc': () => import('./views/winter-arc.js'),
+  level: () => import('./views/level.js'),
   'run-5k': () => import('./views/run-5k.js'),
   analytics: () => import('./views/analytics.js'),
   notes: () => import('./views/notes.js'),
@@ -43,7 +43,9 @@ export const currentView = () => view;
 
 export function parseHash() {
   const h = (location.hash || '').replace(/^#\/?/, '');
-  const qi = h.indexOf('?'), path = qi >= 0 ? h.slice(0, qi) : h, qs = qi >= 0 ? h.slice(qi + 1) : '';
+  const qi = h.indexOf('?'), qs = qi >= 0 ? h.slice(qi + 1) : '';
+  let path = qi >= 0 ? h.slice(0, qi) : h;
+  if (path === 'winter-arc') path = 'level';   // old links and bookmarks: the Winter Arc tab became Level & Badges
   const q = {};
   qs.split('&').forEach((p) => { if (!p) return; const i = p.indexOf('='); q[decodeURIComponent(i >= 0 ? p.slice(0, i) : p)] = decodeURIComponent(i >= 0 ? p.slice(i + 1) : ''); });
   return { id: ROUTES.some((r) => r.id === path) ? path : 'dashboard', q };

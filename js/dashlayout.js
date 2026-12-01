@@ -18,7 +18,6 @@ export const DASH = [
   { id: 'meters', band: 'today', name: 'Today’s targets', note: 'Hours, pages, steps and push-ups', lg: 12, md: 12 },
   { id: 'log', band: 'today', name: '10 PM log', lg: 4, md: 6 },
   { id: 'run', band: 'today', name: 'Today’s run', lg: 3, md: 6 },
-  { id: 'arc', band: 'today', name: 'Winter Arc', note: 'Today’s arc habits', lg: 12, md: 12 },
   { id: 'finish', band: 'progress', name: 'Can I finish?', note: 'Hours needed against hours left', lg: 7, md: 12 },
   { id: 'coming', band: 'progress', name: 'Coming up', note: 'The next milestones', lg: 5, md: 12 },
   { id: 'rank', band: 'progress', name: 'Level, streak and badges', lg: 12, md: 12 },

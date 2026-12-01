@@ -1,7 +1,7 @@
 {
   "name": "Vayu",
   "short_name": "Vayu",
-  "description": "Vayu: the CA Inter January 2027 study tracker. Plan, 10 PM log, mocks, revision, 5K and the Winter Arc.",
+  "description": "Vayu: the CA Inter January 2027 study tracker. Plan, 10 PM log, mocks, revision and 5K.",
   "id": "./",
   "start_url": "./#/dashboard",
   "scope": "./",
