@@ -7,6 +7,7 @@ import { card, chip, status, seg, meter, empty, menu, prio } from '../components
 import { recSeg, bind } from './parts.js';
 import { pref, setPref, setPrefs, isOpen } from '../prefs.js';
 import { renderSoon } from '../router.js';
+import { trendLine } from '../charts.js';
 import * as store from '../store.js';
 
 const flagChip = (f) => (f === 'overdue' ? status('Overdue', 'bad') : f === 'today' ? chip('Today', 'ink', 'flag') : f === 'soon' ? chip('Due soon', 'line', 'clock') : '');
@@ -32,11 +33,32 @@ function filtered(M) {
   return { list, qW, qS, qP, qF, q: raw0, any: qS !== 'all' || qP !== 'all' || qF !== 'all' || !!raw0 };
 }
 
+// a paper's last 14 days: chapter passes (a chapter's R1, R2 or R3) day by day as a running total, and its
+// Deep focus hours. Slipping: work left on the paper, its window open, and no pass in the last 7 days.
+function trend(M, w, sessions) {
+  const from = addDays(M.t, -13), per = new Array(14).fill(0);
+  const put = (d) => { if (d && d >= from && d <= M.t) per[diff(from, d)]++; };
+  const ch = M.chapters.filter((c) => c.subject === w.key);
+  ch.forEach((c) => { if (c.status === 'done') put(c.doneAt); put(c.rev1At); put(c.rev2At); });
+  let run = 0;
+  const cum = per.map((n) => (run += n)), week = sum(per.slice(7), (n) => n);
+  const focusH = sum(sessions.filter((s) => s.subject === w.key && s.date >= from && s.date <= M.t), (s) => +s.minutes || 0) / 60;
+  const open = ch.some((c) => !c.rev2);
+  return { cum, total: run, focusH, done: !open, slipping: open && week === 0 && M.t >= w.winStart };
+}
+function trendRow(T) {
+  const say = T.done && !T.total ? 'Every chapter revised' : T.slipping ? 'No passes in 7 days' : '+' + plural(T.total, 'pass', 'passes') + ' in 14 days';
+  return html`<span class="paper-trend" title="Chapter passes in the last 14 days: a chapter’s R1, R2 or R3">${trendLine(T.cum, { tone: T.slipping ? 'bad' : '' })}
+    <span class="small ${T.slipping ? 'tone bad' : 'muted'}">${T.slipping ? icon('alert') : ''}${say}${T.focusH >= 0.1 ? ' · ' + fmt1(T.focusH) + ' h focus' : ''}</span></span>`;
+}
+
 function paperCards(M, qW) {
+  const sessions = store.list('sessions');
   return html`<div class="papers">${M.worlds.map((w) => html`<button type="button" class="paper ${qW === w.key ? 'sel' : ''}" data-act="subj-filter" data-world="${w.key}" aria-pressed="${String(qW === w.key)}">
     <span class="between"><span class="row" style="gap:10px"><span class="code" style="--c:${w.c}">${w.code}</span><span><b>${w.short}</b><small>${w.name}</small></span></span>${status(w.status.t, w.status.cls === 'info' ? '' : w.status.cls)}</span>
     <span class="paper-num"><span class="value">${w.done}<small> / ${w.chapters}</small></span><span class="muted small">${pct(w.pct)}</span></span>
     ${meter(w.pct, { label: w.code + ' chapters done' })}
+    ${trendRow(trend(M, w, sessions))}
     <span class="between small muted"><span>${fmtDS(w.winStart)} → ${fmtDS(w.winEnd)}</span><span>${fmt1(w.hrsLeft)} h left · mocks ${w.mocksTaken}/${w.mocksPlanned}</span></span></button>`)}</div>`;
 }
 

@@ -271,6 +271,14 @@ export function spark(values, o = {}) {
   const li = v.length - 1 - v.slice().reverse().findIndex((x) => x != null);
   return html`<svg class="spark" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" aria-hidden="true">${o.target ? raw('<line x1="2" x2="' + (w - 2) + '" y1="' + Y(o.target).toFixed(1) + '" y2="' + Y(o.target).toFixed(1) + '" class="ref" />') : ''}<path d="${d}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" opacity=".45"/><circle cx="${X(li).toFixed(1)}" cy="${Y(v[li]).toFixed(1)}" r="3.5" fill="currentColor"/></svg>`;
 }
+// trend line (no text, stretches to its box): a running total over the days, the last point marked; flat = nothing done.
+// It draws itself in from the left on page entry (.anim, CSS).
+export function trendLine(values, o = {}) {
+  const n = values.length, mx = Math.max(1, ...values), W = 100, H = 30;
+  const X = (i) => (n > 1 ? (i * W) / (n - 1) : W), Y = (v) => H - 3 - (v / mx) * (H - 7);
+  const d = values.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(2) + ' ' + Y(v).toFixed(2)).join('');
+  return html`<span class="trend ${o.tone || ''}" aria-hidden="true"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" focusable="false"><path d="${d}" vector-effect="non-scaling-stroke"/></svg><i style="top:${((Y(values[n - 1]) / H) * 100).toFixed(1)}%"></i></span>`;
+}
 // semicircle gauge with tick marks, knob, value and an optional "expected" tick
 export function gauge(value, o = {}) {
   const max = o.max || 100, p = clamp01(value / max), R = 84, cx = 110, cy = 112, L = Math.PI * R;

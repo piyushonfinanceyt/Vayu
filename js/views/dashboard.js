@@ -1,12 +1,17 @@
 /* Dashboard, the Today cockpit. It answers "what do I do right now?"
    On top, four key numbers: the countdown to Paper 1 (hero), R1 chapters against the plan, the pass outlook, this week.
+   The first time the dashboard opens on a new day, the countdown rolls from yesterday's number to today's (day turn).
+   The final month (from the 1st of the month before Paper 1, so 1 Dec): the countdown shows the study hours left, under
+   a red rule, and the Final month card comes first: today's revision, the next full paper, and the six exam days.
    Then three bands, each a jump-bar section:
    Now: What now? and Next up, beside today's timetable with a live "now" line.
    Today: today's study (the day's goal and its to-do list, block by block), the four target meters, the 10 PM log,
    today's run, the Winter Arc habits.
    Progress: Can I finish?, the next milestones, level, streak and badges (and Piyush on Finance from 13 Jan).
    Customise hides cards and changes their order within a band (dashlayout.js, saved on this device). */
-import { html, raw, esc, fmt1, fmtN, fmtD, fmtDS, fmtDL, fmtLong, plural, mmss, pct, diff, addDays, mondayOf, nowMin, fmtClock, greeting, now, typeName, clamp01, todayStr } from '../util.js';
+import { html, raw, esc, fmt1, fmtN, fmtD, fmtDS, fmtDL, fmtLong, plural, mmss, pct, diff, addDays, mondayOf, nowMin, fmtClock, greeting, now, typeName, clamp01, todayStr, sortBy, reducedMotion } from '../util.js';
+import { pref, setPref } from '../prefs.js';
+import { EXAM } from '../drill.js';
 import { icon } from '../icons.js';
 import { card, chip, status, ring, meter, empty, linkBtn, toast } from '../components.js';
 import { spot, miniBars } from '../charts.js';
@@ -23,6 +28,58 @@ import { BANDS, bandCells, isShown } from '../dashlayout.js';
 import { replan, PACES, paceNow } from '../replan.js';
 import { blockState, studyPlan, noHrs, dur, shortGoal, midSentence } from '../studyday.js';
 
+// ---------- the final month: from the 1st of the month before Paper 1 to the last paper ----------
+export function finalFrom(st) {
+  const e = st.examDate; if (!e) return null;
+  const y = +e.slice(0, 4), mo = +e.slice(5, 7);
+  return mo === 1 ? (y - 1) + '-12-01' : y + '-' + String(mo - 1).padStart(2, '0') + '-01';
+}
+const lastPaper = () => Object.values(EXAM).sort().pop();
+const finalOn = (M) => { const f = finalFrom(M.st); return !!f && isShown('final') && M.t >= f && M.t <= lastPaper(); };
+// study hours the plan still gives before Paper 1: what's left of today's target, then every day's target to the eve
+function hoursLeft(M) {
+  const td = M.todayDay, e = M.st.examDate;
+  let h = td ? Math.max(0, (+td.target || 0) - (+td.rec.hrs || 0)) : 0;
+  M.days.forEach((x) => { if (x.date > M.t && x.date < e) h += +x.target || 0; });
+  return Math.round(h);
+}
+
+// ---------- day turn: the countdown rolls from the number you last saw to today's, once a day on this device ----------
+const TURN_MS = 2100;
+let turn = null;
+function dayTurn(M, d) {
+  if (turn && turn.t === M.t && performance.now() - turn.t0 < TURN_MS) return turn;   // a redraw mid-roll keeps rolling
+  turn = null;
+  const seen = pref('cdSeen');
+  if (seen && seen.date === M.t) return null;
+  setPref('cdSeen', { date: M.t, d });
+  if (seen && seen.date < M.t && seen.d > d && !reducedMotion()) turn = { t: M.t, from: seen.d, to: d, t0: performance.now() };
+  return turn;
+}
+// one column per digit; a column that changes holds every digit it passes through (up to 9 days at a time)
+function odometer(from, to) {
+  const seq = [];
+  if (from - to <= 9) for (let v = from; v >= to; v--) seq.push(v); else seq.push(from, to);
+  const L = String(from).length, pad = (v) => String(v).padStart(L, ' ');
+  let out = '';
+  for (let p = 0; p < L; p++) {
+    const ds = [];
+    seq.forEach((v) => { const c = pad(v)[p]; if (ds[ds.length - 1] !== c) ds.push(c); });
+    out += ds.length === 1 ? '<span class="odo-c">' + ds[0] + '</span>'
+      : '<span class="odo-c"><span class="odo-f">' + ds[ds.length - 1] + '</span><span class="odo-s" data-n="' + (ds.length - 1) + '"><span>' + ds.join('</span><span>') + '</span></span></span>';
+  }
+  return out;
+}
+function playTurn(page) {
+  const box = page && page.querySelector('[data-turn]');
+  if (!box || !turn || !box.animate) return;
+  const at = performance.now() - turn.t0;
+  box.querySelectorAll('.odo-s').forEach((s) => {
+    const n = +s.dataset.n;
+    s.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(' + (-1.1 * n).toFixed(2) + 'em)' }], { duration: 650 + n * 110, delay: 380, easing: 'cubic-bezier(.3,1.25,.5,1)', fill: 'both' }).currentTime = at;
+  });
+}
+
 // ---------- the four key numbers ----------
 function summary(M) {
   const at = M.examAt, ms = Math.max(0, at - now()), s = Math.floor(ms / 1000);
@@ -30,12 +87,26 @@ function summary(M) {
   const J = M.journey, st = M.st, syl = diff(M.t, st.syllabusDeadline), fin = diff(M.t, J.finish);
   const sylPos = clamp01(diff(J.start, st.syllabusDeadline) / J.days) * 100, finPos = clamp01(diff(J.start, J.finish) / J.days) * 100;
   const two = (v) => String(v).padStart(2, '0');
-  const cd = html`<div class="tile hero ds-cd" role="group" aria-label="Countdown to Paper 1">
+  const last = finalOn(M) && M.t < st.examDate, T = dayTurn(M, d);
+  const days = T ? html`<span class="odo" data-turn aria-hidden="true">${raw(odometer(T.from, T.to))}</span><span class="sr-only">${d}</span>` : null;
+  const hms = html`<b data-cd="h">${two(h)}</b>h <b data-cd="m">${two(m)}</b>m <b data-cd="s">${two(sec)}</b>s`;
+  const clockLbl = d + ' days, ' + h + ' hours and ' + m + ' minutes to Paper 1';
+  let main, foot;
+  if (last) {
+    const H = hoursLeft(M);
+    main = html`<span class="value"><span data-count="${H}">${fmtN(H)}</span><small> study hours left</small></span>
+      <span class="ds-clock num" role="timer" aria-label="${clockLbl}" data-cd-at="${at.getTime()}">${T ? html`<b class="ds-d">${days}</b>` : html`<b class="ds-d" data-cd="d">${d}</b>`}d ${hms}</span>`;
+    foot = html`<span>Your plan’s targets to ${fmtDS(addDays(st.examDate, -1))}</span>`;
+  } else {
+    main = html`<span class="value">${T ? days : html`<span data-count="${d}">${d}</span>`}<small> ${d === 1 ? 'day' : 'days'} to go</small></span>
+      <span class="ds-clock num" role="timer" aria-label="${clockLbl}" data-cd-at="${at.getTime()}">${hms}</span>`;
+    foot = html`<span>${J.num ? html`Day <b>${J.num}</b> of ${J.days}` : M.t < J.start ? 'Day 1 on ' + fmtDS(J.start) : 'Journey complete'}</span>`;
+  }
+  const cd = html`<div class="tile hero ds-cd ${last ? 'final' : ''}" role="group" aria-label="Countdown to Paper 1">
     <span class="lbl ds-cd-top"><span class="row" style="gap:6px">${icon('cap')}Paper 1 · Accounts</span><span>${fmtD(st.examDate)} · ${fmtClock(at.getHours() * 60 + at.getMinutes())}</span></span>
-    <span class="ds-cd-main"><span class="value"><span data-count="${d}">${d}</span><small> ${d === 1 ? 'day' : 'days'} to go</small></span>
-      <span class="ds-clock num" role="timer" aria-label="${d} days, ${h} hours and ${m} minutes to Paper 1" data-cd-at="${at.getTime()}"><b data-cd="h">${two(h)}</b>h <b data-cd="m">${two(m)}</b>m <b data-cd="s">${two(sec)}</b>s</span></span>
+    <span class="ds-cd-main">${main}</span>
     <div class="jtrack" role="img" aria-label="${J.num ? 'Day ' + J.num + ' of ' + J.days : 'Journey'}, ${Math.round(J.elapsed * 100)}% of the journey gone"><i style="width:${(J.elapsed * 100).toFixed(1)}%"></i><b style="left:${sylPos.toFixed(1)}%" title="R1 deadline"></b><b style="left:${finPos.toFixed(1)}%" title="Finish line"></b></div>
-    <span class="tile-foot"><span>${J.num ? html`Day <b>${J.num}</b> of ${J.days}` : M.t < J.start ? 'Day 1 on ' + fmtDS(J.start) : 'Journey complete'}</span><span>${syl > 0 ? 'R1 deadline in ' + plural(syl, 'day') : syl === 0 ? 'R1 deadline today' : fin > 0 ? 'Finish line in ' + plural(fin, 'day') : 'Final look and exams'}</span></span></div>`;
+    <span class="tile-foot">${foot}<span>${syl > 0 ? 'R1 deadline in ' + plural(syl, 'day') : syl === 0 ? 'R1 deadline today' : fin > 0 ? 'Finish line in ' + plural(fin, 'day') : 'Final look and exams'}</span></span></div>`;
   const K = M.kpi, sylExp = M.EXP.syllabus(M.t) / 100, gap = K.syllabus.pct - sylExp, behind = Math.max(1, Math.round(-gap * K.syllabus.total));
   const tone = gap >= 0 ? 'good' : gap >= -0.08 ? 'warn' : 'bad';
   const r1 = html`<a class="tile" href="#/subjects"><span class="lbl">${icon('book')}R1 chapters</span><span class="value"><span data-count="${K.syllabus.done}">${K.syllabus.done}</span><small> / ${K.syllabus.total}</small></span>
@@ -268,6 +339,33 @@ function milestonesCard(M) {
     body: up.length ? html`<ol class="timeline">${up.map((m) => html`<li class="${m.status}"><span class="tl-date">${m.date === M.t ? 'Today' : fmtDS(m.date)}<br><small>${diff(M.t, m.date) > 0 ? 'in ' + diff(M.t, m.date) + ' d' : ''}</small></span><span class="tl-body"><b>${m.title}</b><small>${m.desc}</small></span></li>`)}</ol>` : empty('No milestones ahead.', '', 'flag')
   });
 }
+// ---------- Final month: today's revision, the next full paper, and the six exam days ----------
+function finalCard(M) {
+  const t = M.t, st = M.st, Q = M.revq, W = (k) => M.WMAP[k] || {}, d1 = diff(t, st.examDate);
+  const rows = Q.today.slice(0, 3).map((x) => html`<li><span class="chip line">${x.round}</span><span class="li-main"><b>#${x.c.id} ${x.c.name}</b><small>${W(x.c.subject).code} ${W(x.c.subject).short}${x.late > 0 ? ' · ' + plural(x.late, 'day') + ' late' : ''}</small></span><button type="button" class="icon-btn sm" data-act="rev-focus" data-id="${x.c.id}" aria-label="Deep focus on ${x.round} of ${x.c.name}" title="Deep focus">${icon('play')}</button></li>`);
+  const rev = html`<div class="fm-col"><span class="lbl">${icon('revision')}Revise today</span>
+    <p class="fm-big"><b data-count="${Q.today.length}">${Q.today.length}</b><small> ${Q.today.length === 1 ? 'chapter' : 'chapters'} due${Q.waiting ? ' · ' + Q.waiting + ' more wait for tomorrow' : ''}</small></p>
+    ${rows.length ? html`<ul class="fm-list">${rows}</ul>` : html`<p class="small muted">${Q.upcoming.length ? 'Nothing due today. Next on ' + fmtDS(Q.upcoming[0].due) + '.' : 'Nothing due.'}</p>`}
+    <a class="btn sm" href="#/revision">Open Revision${icon('arrowR')}</a></div>`;
+  const nx = sortBy(M.mocks.filter((x) => x.date >= t && x.status !== 'skipped' && x.score == null), (x) => x.date)[0];
+  const lm = sortBy(M.mocks.filter((x) => x.score != null), (x) => x.takenAt || x.date).pop();
+  const mock = html`<div class="fm-col"><span class="lbl">${icon('mocks')}Next full paper</span>
+    ${nx ? html`<p class="fm-big"><b>${W(nx.subject).code} ${W(nx.subject).short}</b><small> ${nx.date === t ? 'today' : fmtD(nx.date) + ' · in ' + plural(diff(t, nx.date), 'day')}</small></p>
+      <p class="small muted">${nx.bossName} · target ${Math.round(nx.target * 100)} · pass ${Math.round(st.passLine * 100)}</p>` : html`<p class="small muted">No full papers left before the exams.</p>`}
+    ${lm ? html`<p class="small fm-last">Last: ${W(lm.subject).code} ${W(lm.subject).short} · <b>${Math.round(lm.score * 100)}</b>${lm.score < st.passLine ? html` <span class="tone bad">${icon('alert')}below pass</span>` : ''}</p>` : ''}
+    <a class="btn sm" href="${nx ? '#/mocks?id=' + nx.id : '#/mocks'}">${nx && nx.date <= t ? 'Enter marks' : 'Mock Tests'}${icon('arrowR')}</a></div>`;
+  const ex = M.worlds.map((w) => ({ w, date: EXAM[w.key] })).filter((x) => x.date).sort((a, b) => (a.date < b.date ? -1 : 1));
+  const exams = html`<div class="fm-col"><span class="lbl">${icon('cap')}The six papers · R3 done</span><ol class="fm-exams">${ex.map(({ w, date }) => {
+    const n = diff(t, date), r3 = w.chapters ? w.rev2 / w.chapters : 0;
+    return html`<li class="${n < 0 ? 'past' : n === 0 ? 'now' : ''}"><span class="fm-x-d num">${n < 0 ? icon('check') : n === 0 ? 'Today' : n + ' d'}</span><span class="li-main"><b>${w.code} ${w.short}</b><small>${fmtD(date)} · ${Math.round(r3 * 100)}%</small></span>${meter(r3, { thin: true, label: w.code + ' ' + w.short + ': R3 done on ' + Math.round(r3 * 100) + '% of chapters' })}</li>`;
+  })}</ol></div>`;
+  return card({
+    cls: 'final-card', id: 'final-month', title: 'Final month', icon: 'flag',
+    sub: (d1 > 0 ? plural(d1, 'day') + ' to Paper 1' : d1 === 0 ? 'Paper 1 today' : 'The exams are on') + ' · revise, write full papers, mark them the same day',
+    body: html`<div class="fm-grid">${rev}${mock}${exams}</div>`
+  });
+}
+
 function welcome(M) {
   if (store.S.meta.welcomeDismissed) return '';
   return html`<section class="notice welcome" role="region" aria-label="Getting started">${icon('info')}<div class="grow"><p><b>Your plan is loaded:</b> 110 days, 105 chapters, 27 full papers and 43 runs.</p><p class="muted">Logged progress from the original GOD’S PLAN app isn’t in the plan file. Download a backup there (Tools → Download backup) and import it here to bring it across.</p></div>
@@ -303,9 +401,10 @@ export default {
       const cells = bandCells(b, parts);
       return cells ? '<section class="band" data-jump="' + name + '" aria-labelledby="band-' + b + '"><div class="band-h"><h2 id="band-' + b + '">' + name + '</h2>' + (meta[b] ? '<span class="band-meta">' + meta[b] + '</span>' : '') + '</div><div class="grid band-g">' + cells + '</div></section>' : '';
     }).join('');
-    return html`${welcome(M)}${review}${isShown('summary') ? summary(M) : ''}${raw(bands)}
+    return html`${welcome(M)}${review}${isShown('summary') ? summary(M) : ''}${finalOn(M) ? finalCard(M) : ''}${raw(bands)}
       <div class="dash-foot"><button type="button" class="btn ghost sm" data-act="dash-customise">${icon('grid')}Customise the dashboard</button></div>`;
   },
+  after(page) { playTurn(page); },
   actions: {
     'arc-toggle': (el) => { const k = todayStr(), h = arc.config().habits.find((x) => x.id === el.dataset.id); if (h) arc.setVal(k, h, arc.val(k, h) >= 1 ? 0 : 1); },
     'arc-step': (el) => { const k = todayStr(), h = arc.config().habits.find((x) => x.id === el.dataset.id); if (h) arc.setVal(k, h, Math.max(0, arc.r2(arc.val(k, h) + (+el.dataset.dir) * h.step))); }

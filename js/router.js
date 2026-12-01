@@ -11,6 +11,7 @@ import { resetSpecs, drawAll } from './charts.js';
 import { ROUTES, routeById, updateShell, navOrder } from './shell.js';
 import { setPref } from './prefs.js';
 import * as jump from './jump.js';
+import * as live from './live.js';
 
 const VIEWS = {
   dashboard: () => import('./views/dashboard.js'),
@@ -151,16 +152,20 @@ export function render(mode) {
   let slide = enter && !vt && dir && rendered && !reducedMotion() ? ' slide-' + dir : '';
   if (!enter && slideNext) { if (!reducedMotion()) slide = ' slide-' + slideNext; slideNext = ''; }
   const ry = enter ? restoreY : null; if (enter) restoreY = null;
+  // numbers and bars move from old to new only when something changed on this page (live.js), never on a slide
+  const liveOn = mode === 'update' && !slide;
   const markup = head(M, r, view.head ? view.head(M, cur.q) : {}) + '<div class="page' + (enter ? ' anim' : '') + slide + '" data-view="' + r.id + '">' + body + '</div>';
   const main = $('#main'), y = window.scrollY, token = ++renderSeq;
   let applied = false;
   const apply = () => {
     if (applied || token !== renderSeq) return;
     applied = true;
+    const before = liveOn ? live.snap(main) : null;
     withFocus(() => { main.innerHTML = markup; });
     const page = $('.page', main);
     if (enter) countUp(main);
     drawAll(main, enter);
+    if (before) live.play(main, before); else live.reset();
     if (view.after) { try { view.after(page, M, cur.q); } catch (e) { console.error(e); } }
     try { jump.build(main, r.id); } catch (e) { console.error(e); }
     if (enter && ry == null) revealBelowFold(page);   // coming back mid-page, everything is already in place

@@ -27,6 +27,7 @@ import * as widgets from './widgets.js';
 import * as voice from './voice.js';
 import * as hyper from './hyper.js';
 import * as feel from './feel.js';
+import * as wins from './wins.js';
 
 // ---------- global actions (views add their own in `actions`) ----------
 const toggleTheme = () => { setTheme(resolvedTheme() === 'dark' ? 'light' : 'dark'); renderSoon(); toast((resolvedTheme() === 'dark' ? 'Dark' : 'Light') + ' theme', { icon: resolvedTheme() === 'dark' ? 'moon' : 'sun', ms: 1400 }); };
@@ -265,7 +266,8 @@ async function boot() {
   let kind;
   try { kind = await store.init(); }
   catch (e) { console.error(e); $('#main').innerHTML = '<div class="banner">' + esc('Couldn’t open your data: ' + e.message) + '</div>'; return; }
-  store.subscribe((info) => { if (info && info.coll === '*') quiet = true; renderSoon(); celebrate(); widgets.refresh(); });
+  store.subscribe((info) => { if (info && info.coll === '*') quiet = true; renderSoon(); celebrate(); widgets.refresh(); wins.check(info); });
+  wins.check({ coll: '*' });   // the starting point: nothing already done stamps
   window.addEventListener('hashchange', () => onRoute().then(deepAction));
   if (!location.hash) history.replaceState(null, '', location.pathname + location.search + '#/dashboard');
   await onRoute();

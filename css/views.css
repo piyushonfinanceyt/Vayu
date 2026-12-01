@@ -20,6 +20,41 @@
 .ds-cd .jtrack { margin-top: 10px; height: 5px; }
 .ds-cd .tile-foot { justify-content: space-between; }
 .ds-bars { margin-top: 6px; }
+/* day turn: the countdown rolls like an odometer, once a day (dashboard.js) */
+.odo { display: inline-flex; line-height: 1.1; }
+.odo-c { position: relative; display: inline-block; clip-path: inset(0 -2px); }
+.odo-f { visibility: hidden; }
+.odo-s { position: absolute; left: 0; right: 0; top: 0; display: flex; flex-direction: column; }
+.odo-s > span { display: block; height: 1.1em; line-height: 1.1; text-align: center; }
+/* the final month: the countdown counts study hours under a red rule */
+.ds-cd.final { position: relative; overflow: hidden; }
+.ds-cd.final::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--bad-mark); }
+.ds-cd.final .ds-clock .ds-d { font-size: 22px; }
+.final-card { margin-top: 14px; }
+.fm-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr) minmax(0, 1.2fr); gap: 14px 26px; }
+.fm-col { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
+.fm-col + .fm-col { border-left: 1px solid var(--line); padding-left: 26px; }
+.fm-col > .lbl { display: flex; align-items: center; gap: 6px; }
+.fm-col > .btn { margin-top: auto; }
+.fm-big { margin: 0; display: flex; align-items: baseline; flex-wrap: wrap; gap: 2px 6px; }
+.fm-big b { font-size: 26px; font-weight: 500; letter-spacing: -.02em; line-height: 1.1; }
+.fm-big small { font-size: 12.5px; color: var(--ink-3); }
+.fm-col > p { margin: 0; }
+.fm-list, .fm-exams { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; width: 100%; }
+.fm-list li { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.fm-list .chip { flex: none; }
+.fm-list b, .fm-exams b { font-size: 13.5px; white-space: nowrap; }
+.fm-exams li { display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(48px, 72px); align-items: center; gap: 10px; }
+.fm-x-d { font-size: 13px; font-weight: 500; }
+.fm-x-d svg.ic { width: 16px; height: 16px; }
+.fm-exams li.past .li-main b { color: var(--ink-3); }
+.fm-exams li.past .fm-x-d { color: var(--good); }
+.fm-exams li.now .fm-x-d { color: var(--bad); }
+@media (max-width: 900px) {
+  .fm-grid { grid-template-columns: minmax(0, 1fr); }
+  .fm-col + .fm-col { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); padding-top: 14px; }
+  .fm-col > .btn { margin-top: 2px; }
+}
 .tone { display: inline-flex; align-items: center; gap: 4px; }
 .tone svg.ic { width: 14px; height: 14px; }
 .tone.good { color: var(--good); } .tone.warn { color: var(--warn); } .tone.bad { color: var(--bad); }
@@ -222,7 +257,7 @@
 .stack-col > .card + .card { margin-top: 0; }
 .hbars li { display: grid; grid-template-columns: minmax(110px, 38%) minmax(0, 1fr) 56px; align-items: center; gap: 12px; padding: 7px 0; font-size: 13px; }
 .hbars li b { font-weight: 500; text-align: right; }
-.hbar { height: 10px; border-radius: 4px; background: var(--track); overflow: hidden; }
+.hbar { position: relative; height: 10px; border-radius: 4px; background: var(--track); overflow: hidden; }
 .hbar i { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--line-2); transform-origin: left; }
 .hbar i.on { background: var(--ink); }
 .anim .hbar i { animation: grow-x .8s var(--ease) both; }
@@ -257,6 +292,18 @@
 .code::after { content: ''; position: absolute; right: -2px; top: -2px; width: 10px; height: 10px; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 2px var(--surface); }
 .paper-num { display: flex; align-items: baseline; justify-content: space-between; }
 .paper-num .value { margin: 0; font-size: 26px; }
+/* the last 14 days on a paper: a running total of chapter passes, drawn in from the left on entry */
+.paper-trend { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.paper-trend > .small { flex: none; max-width: 62%; text-align: right; }
+.trend { position: relative; flex: 1 1 auto; min-width: 56px; height: 28px; color: var(--ink); }
+.trend svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.trend path { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.trend i { position: absolute; right: -3.5px; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background: currentColor; box-shadow: 0 0 0 2px var(--surface); }
+.trend.bad { color: var(--ink-4); }
+.trend.bad i { background: var(--bad-mark); }
+.anim .trend svg { animation: wipe-in 1s var(--ease) both; }
+.anim .trend i { animation: fade-in .3s .8s both; }
+@keyframes wipe-in { from { clip-path: inset(-4px 100% -4px -4px); } to { clip-path: inset(-4px -4px -4px -4px); } }
 .filter-grid { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: flex-end; }
 .filter-grid > .field { min-width: 0; max-width: 100%; }
 .filter-grid > label.field { flex: 1 1 220px; }
@@ -643,13 +690,23 @@
 @media (max-width: 600px) { .cu-days li { grid-template-columns: minmax(0, 1fr); } }
 
 /* ================= Error Book drill ================= */
-.drill { min-height: 260px; }
+.drill { min-height: 260px; overflow-x: clip; }
 .drill-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 12.5px; color: var(--ink-3); margin-bottom: 12px; }
 .drill-said { color: var(--ink-2); }
 .drill-boxes { display: inline-flex; gap: 4px; }
 .drill-boxes i { width: 14px; height: 6px; border-radius: 3px; background: var(--track); }
 .drill-boxes i.on { background: var(--ink); }
-.drill-card { padding: 18px; border-radius: var(--r-md); background: var(--soft); display: grid; gap: 10px; }
+.drill-card { position: relative; padding: 18px; border-radius: var(--r-md); background: var(--soft); display: grid; gap: 10px; touch-action: pan-y; -webkit-user-select: none; user-select: none; cursor: pointer; transition: box-shadow .2s; }
+.drill-card.shown { cursor: grab; }
+/* dragging a turned card: it leans towards Got it (right) or Missed it (left) */
+.drill-card[data-lean="got"] { box-shadow: inset 0 0 0 2px var(--good-mark); }
+.drill-card[data-lean="miss"] { box-shadow: inset 0 0 0 2px var(--bad-mark); }
+.drill-card[data-lean="got"]::after, .drill-card[data-lean="miss"]::after { position: absolute; top: 12px; padding: 3px 10px; border-radius: var(--r-pill); font-size: 11.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+/* the chip sits on the trailing edge, so it stays in view as the card slides away */
+.drill-card[data-lean="got"]::after { content: attr(data-got); left: 12px; background: var(--good-bg); color: var(--good); }
+.drill-card[data-lean="miss"]::after { content: attr(data-miss); right: 12px; background: var(--bad-bg); color: var(--bad); }
+.drill-hint { display: none; margin: 10px 0 0; text-align: center; font-size: 12.5px; color: var(--ink-3); }
+@media (pointer: coarse) { .drill-hint { display: block; } }
 .drill-card h3 { font-size: 20px; font-weight: 500; line-height: 1.25; margin: 0; }
 .drill-q { margin: 0; color: var(--ink-2); }
 .drill-a { border-top: 1px solid var(--line-2); padding-top: 12px; display: grid; gap: 4px; }
