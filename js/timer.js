@@ -30,6 +30,9 @@ export function startFocus(minutes, focus) {
 export function distracted() { const s = state(); store.setTimerState(Object.assign({}, s, { distractions: (+s.distractions || 0) + 1 })); }
 let onDeepDone = null;
 export const onFocusComplete = (fn) => { onDeepDone = fn; };
+// a short closing animation (Hyper study's colour flood) can ask the completion screen to wait: fn returns the ms
+let finale = null;
+export const onFinale = (fn) => { finale = fn; };
 // saves a focus session for `mins` minutes (with what it was on) and credits the day's study hours
 function save(s, mins) {
   const date = todayStr(), f = s.focus || {};
@@ -41,13 +44,14 @@ function save(s, mins) {
 }
 function complete() {
   const s = state(), mins = Math.round(s.dur / 60);
-  let rec = null;
+  let rec = null, wait = 0;
+  if (finale && MODES[s.mode].focus) { try { wait = +finale(s) || 0; } catch (e) { wait = 0; } }
   store.batch(() => {
     if (MODES[s.mode].focus) rec = save(s, mins);
     reset(MODES[s.mode].focus ? 'short' : 'pomodoro');
   });
   beep();
-  if (s.deep && onDeepDone) { onDeepDone(rec, s, true); return; }
+  if (s.deep && onDeepDone) { if (wait) setTimeout(() => onDeepDone(rec, s, true), wait); else onDeepDone(rec, s, true); return; }
   toast(MODES[s.mode].focus ? plural(mins, 'minute') + ' added to today’s study hours' : 'Break over. Back to it.', { icon: 'timer', ms: 5000 });
 }
 // stop a deep focus session early: the minutes actually spent still count (a minute or more)
@@ -62,9 +66,11 @@ export function tick() {
   if (running() && remaining() <= 0) complete();
   const r = remaining(), s = state();
   document.querySelectorAll('[data-timer-text]').forEach((el) => { el.textContent = mmss(r); });
-  document.querySelectorAll('[data-timer-ring]').forEach((el) => { const c = +el.dataset.c; el.setAttribute('stroke-dashoffset', (c * (1 - r / s.dur)).toFixed(2)); });
+  // data-span: a ring that stands for less than the whole session (Hyper study's last minute is 60 seconds round)
+  const part = (el) => Math.min(1, r / (+el.dataset.span || s.dur));
+  document.querySelectorAll('[data-timer-ring]').forEach((el) => { const c = +el.dataset.c; el.setAttribute('stroke-dashoffset', (c * (1 - part(el))).toFixed(2)); });
   // Hyper study: the marker at the tip of the arc, and the hairline along the top bar
-  document.querySelectorAll('[data-timer-knob]').forEach((el) => { el.style.transform = 'rotate(' + (360 * r / s.dur).toFixed(2) + 'deg)'; });
+  document.querySelectorAll('[data-timer-knob]').forEach((el) => { el.style.transform = 'rotate(' + (360 * part(el)).toFixed(2) + 'deg)'; });
   document.querySelectorAll('[data-timer-bar]').forEach((el) => { el.style.transform = 'scaleX(' + (1 - r / s.dur).toFixed(4) + ')'; });
   const dock = $('#dock-timer');
   if (dock) { const on = running(); if (on !== dock.classList.contains('running')) { dock.classList.toggle('running', on); dock.innerHTML = String(icon('timer')) + (on ? '<span class="run-dot"></span>' : ''); } dock.dataset.tip = on ? 'Focus · ' + mmss(r) + ' left' : 'Focus timer'; }

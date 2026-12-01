@@ -897,6 +897,24 @@ body.hyper-on, html:has(> body.hyper-on) { overflow: hidden; }
 .hy-knob { transform-origin: 140px 140px; }
 .hy-ring [data-timer-knob] { transition: transform 1s linear; }
 .hy-ring:not(.hy-live) .hy-knob { display: none; }
+/* wind-up: on Start the lit ticks, the ring and the marker sweep round into place (hyper.js counts the time up) */
+.hy-ring.hy-wind [data-timer-ring] { animation: hy-wind .7s cubic-bezier(.3, .9, .3, 1) var(--wd, 0s); }
+.hy-ring.hy-wind .hy-knob { animation: hy-wind-k .7s cubic-bezier(.3, .9, .3, 1) var(--wd, 0s); }
+@keyframes hy-wind { from { stroke-dashoffset: var(--from); } }
+@keyframes hy-wind-k { from { transform: rotate(0deg); } }
+/* the last minute: every tick is a second, they go out one by one; the time beats in the last ten */
+.hy-ring.hy-last svg { animation: none; }
+.hy-ring.hy-last .hy-tk-m { display: none; }
+.hy-ring.hy-last .hy-tk { stroke-width: 10px; }
+.hy-ring.hy-last .hy-tk.dim { opacity: .12; }
+.hy-ring.hy-last .hy-tk.lit { opacity: 1; }
+.hy-ring.hy-last .hy-time small { color: var(--on-hero); letter-spacing: .16em; text-transform: uppercase; font-size: 11px; }
+.hy-ring.hy-ten .hy-time span { animation: hy-beat 1s ease-out infinite; }
+@keyframes hy-beat { 0% { transform: scale(1.07); } 45%, 100% { transform: scale(1); } }
+/* … and at zero the paper's colour floods the card, then the completion screen comes up */
+.hy-flood { position: fixed; z-index: 60; overflow: hidden; border-radius: var(--r-card); pointer-events: none; }
+.hy-flood i { position: absolute; border-radius: 50%; background: var(--c); animation: hy-flood 1.25s cubic-bezier(.2, .7, .2, 1) forwards; }
+@keyframes hy-flood { 0% { transform: scale(.12); opacity: 1; } 40% { transform: scale(1); opacity: .95; } 100% { transform: scale(3.2); opacity: 0; } }
 .hy-time { position: absolute; inset: 0; display: grid; place-content: center; gap: 4px; }
 .hy-time span { font-size: clamp(46px, 13vw, 66px); font-weight: 500; letter-spacing: -.035em; line-height: 1; font-variant-numeric: tabular-nums; }
 .hy-time small { color: var(--on-hero-2); font-size: 12.5px; }
@@ -978,6 +996,10 @@ body.hyper-on, html:has(> body.hyper-on) { overflow: hidden; }
 .hy-hours b { background: var(--ink); }
 .hy-hours s { text-decoration: none; background: repeating-linear-gradient(135deg, var(--ink-3) 0 2px, transparent 2px 5px); }
 .hy-hours.hit b { background: var(--good-mark); }
+/* hours land: the stretch just counted shows hatched, then the solid fill grows over it */
+.hy-hours s.hy-land { z-index: 0; }
+.hy-hours b { z-index: 1; }
+.hy-ghost { position: fixed; z-index: 60; margin: 0; pointer-events: none; }
 .hyper.intro .hy-hours b { animation: hy-grow .5s var(--ease) both; transform-origin: left; }
 .hyper.intro .hy-hours i:nth-child(n+3) b { animation-delay: .1s; } .hyper.intro .hy-hours i:nth-child(n+5) b { animation-delay: .2s; } .hyper.intro .hy-hours i:nth-child(n+7) b { animation-delay: .3s; }
 /* today's timetable: blocks behind you filled, the one you're in filling up, a needle at the time now */
@@ -1094,6 +1116,8 @@ body.hyper-on, html:has(> body.hyper-on) { overflow: hidden; }
 .pop { animation: hy-pop .5s var(--ease); }
 @media (prefers-reduced-motion: reduce) {
   .hyper, .hy-ring.on svg, .hy-pulse.on, .hyper.intro .hy-top, .hyper.intro .hy-panel, .pop,
-  .hyper.intro :is(.hy-strip i, .hy-donut-v, .hy-hours b, .hy-pring-v, .hy-dots i), .hy-dots i.now { animation: none; }
+  .hyper.intro :is(.hy-strip i, .hy-donut-v, .hy-hours b, .hy-pring-v, .hy-dots i), .hy-dots i.now,
+  .hy-ring.hy-wind [data-timer-ring], .hy-ring.hy-wind .hy-knob, .hy-ring.hy-ten .hy-time span { animation: none; }
+  .hy-flood, .hy-ghost { display: none; }
   .hy-ring [data-timer-ring], .hy-ring [data-timer-knob], .hy-prog b { transition: none; }
 }

@@ -19,7 +19,7 @@
    following a link leaves too. It stays open through a
    reload (pref 'hyper') and keeps the screen awake where the browser allows it. Menus, dialogs, toasts, the
    voice caption and the deep focus screens sit above it; the app underneath is inert while it is open. */
-import { html, raw, esc, fmt1, fmtN, fmtD, fmtDS, fmtMins, fmtClock, plural, mmss, diff, addDays, nowMin, now, clamp01, sortBy } from './util.js';
+import { html, raw, esc, fmt1, fmtN, fmtD, fmtDS, fmtMins, fmtClock, plural, mmss, diff, addDays, nowMin, now, clamp01, sortBy, reducedMotion } from './util.js';
 import { icon } from './icons.js';
 import * as board from './board.js';
 import { confirm, toast } from './components.js';
@@ -33,6 +33,9 @@ import { blockState, studyPlan, noHrs, shortGoal, midSentence } from './studyday
 const C = 2 * Math.PI * 116, CT = 2 * Math.PI * 133;
 let el = null, unsub = null, clockT = 0, soonT = 0, lock = null, pending = false, prevFocus = null, blockKey = '';
 let curName = '', baseTitle = '', shownTitle = '', askedTitle = '', popped = null, fsMine = false, titleObs = null;
+// motion: when the session on now started (the wind-up), whether one was on at the last redraw, the last-minute
+// stage the dial was drawn in, and hours waiting to land in Today's goal
+let windAt = 0, prevLive = null, lastK = '', landQ = null, floodUntil = 0;
 
 export const isOpen = () => !!el;
 
@@ -60,8 +63,10 @@ const sessionMins = () => { const s = timer.state(); return live() && timer.MODE
 // ---------- 1. timer ----------
 // the dial: a watch face with sixty minute ticks that stay lit for the time that's left (a mask that timer.js shrinks
 // with the ring), the arc of the session, and a marker at its tip in the paper's colour (timer.js turns it)
-function dial(on, r, dur, c) {
-  const f = on ? clamp01(r / dur) : 1, mi = CT / 60, ma = CT / 12, ring = (k) => (on ? ' data-timer-ring data-c="' + k.toFixed(2) + '"' : '');
+// in the last minute (span 60) the whole face is that minute: each tick a second, the ring and the marker with it
+function dial(on, r, dur, c, span) {
+  const f = on ? clamp01(r / (span || dur)) : 1, mi = CT / 60, ma = CT / 12;
+  const ring = (k) => (on ? ' data-timer-ring data-c="' + k.toFixed(2) + '"' + (span ? ' data-span="' + span + '"' : '') + ' style="--from:' + k.toFixed(2) + '"' : '');
   const ticks = (cls) => '<circle class="hy-tk ' + cls + '" cx="140" cy="140" r="133" stroke-width="5" stroke-dasharray="1.4 ' + (mi - 1.4).toFixed(3) + '" stroke-dashoffset="0.7"/>' +
     '<circle class="hy-tk hy-tk-m ' + cls + '" cx="140" cy="140" r="133" stroke-width="11" stroke-dasharray="2.4 ' + (ma - 2.4).toFixed(3) + '" stroke-dashoffset="1.2"/>';
   return raw('<svg viewBox="0 0 280 280" aria-hidden="true"><defs><mask id="hy-lit" maskUnits="userSpaceOnUse" x="0" y="0" width="280" height="280">' +
@@ -69,7 +74,7 @@ function dial(on, r, dur, c) {
     '<g fill="none" transform="rotate(-90 140 140)">' + ticks('dim') + '<g mask="url(#hy-lit)">' + ticks('lit') + '</g>' +
     '<circle cx="140" cy="140" r="116" stroke="var(--hero-track)" stroke-width="6"/>' +
     '<circle class="hy-arc"' + ring(C) + ' cx="140" cy="140" r="116" stroke="var(--on-hero)" stroke-width="6" stroke-linecap="round" stroke-dasharray="' + C.toFixed(2) + '" stroke-dashoffset="' + (C * (1 - f)).toFixed(2) + '"/>' +
-    '<g class="hy-knob"' + (on ? ' data-timer-knob' : '') + ' style="transform:rotate(' + (360 * f).toFixed(2) + 'deg)"><circle cx="256" cy="140" r="8.5" fill="' + esc(c) + '" stroke="var(--hero)" stroke-width="3.5"/></g></g></svg>');
+    '<g class="hy-knob"' + (on ? ' data-timer-knob' + (span ? ' data-span="' + span + '"' : '') : '') + ' style="transform:rotate(' + (360 * f).toFixed(2) + 'deg)"><circle cx="256" cy="140" r="8.5" fill="' + esc(c) + '" stroke="var(--hero)" stroke-width="3.5"/></g></g></svg>');
 }
 // today's focus sessions as blocks, each as wide as its minutes, in its paper's colour
 function sessionStrip(M, today) {
@@ -82,6 +87,8 @@ function timerPanel(M, P) {
   const L = on ? (s.deep ? label(M, s.focus) : { name: timer.MODES[s.mode].label, sub: isBreak ? 'Stand up, drink water, rest your eyes' : 'Counts towards today’s study hours', c: 'var(--on-hero-2)' }) : label(M, P);
   const N = label(M, P), next = on && (N.name + N.sub !== L.name + L.sub) ? N : null;   // picked in Subjects for after this one
   const mins = minutes(M), r = on ? timer.remaining() : mins * 60, dur = on ? s.dur : mins * 60;
+  const last = on && !isBreak && r <= 60, ten = last && run && r <= 10, wd = Date.now() - windAt;
+  const ringCls = (run ? ' on' : '') + (on ? ' hy-live' : '') + (last ? ' hy-last' : '') + (ten ? ' hy-ten' : '') + (on && wd < 750 ? ' hy-wind' : '');
   const today = store.list('sessions').filter((x) => x.date === M.t && timer.MODES[x.mode] && timer.MODES[x.mode].focus), fm = today.reduce((a, x) => a + (+x.minutes || 0), 0);
   const ctl = !on
     ? html`<div class="seg" role="group" aria-label="Session length">${lengths(M).map((n) => html`<button type="button" id="${'hy-len-' + n}" data-hy="len" data-v="${n}" aria-pressed="${String(n === mins)}">${n} min</button>`)}</div>
@@ -93,8 +100,8 @@ function timerPanel(M, P) {
     <div class="hy-ph"><h2 id="hy-h-timer">${icon('timer')}Timer</h2><span class="hy-state">${on ? (run ? (isBreak ? 'On a break' : 'In focus') : 'Paused') : 'Ready'}</span></div>
     <div class="hy-tbody">
       <div class="hy-what"><b><i class="dot" style="--c:${L.c}"></i>${L.name}</b><span>${L.sub}</span></div>
-      <div class="hy-ring${run ? ' on' : ''}${on ? ' hy-live' : ''}">${dial(on, r, dur, isBreak ? 'var(--good-mark)' : L.c.indexOf('--ink') >= 0 || L.c.indexOf('--on-hero') >= 0 ? 'var(--on-hero)' : L.c)}
-        <div class="hy-time"><span ${raw(on ? 'data-timer-text' : '')} role="timer" aria-live="off">${mmss(r)}</span><small>${on ? (run ? 'ends ' + endsAt(s) : 'paused') : 'minutes'}</small></div></div>
+      <div class="hy-ring${ringCls}"${raw(on && wd < 750 ? ' style="--wd:-' + wd + 'ms"' : '')}>${dial(on, r, dur, isBreak ? 'var(--good-mark)' : L.c.indexOf('--ink') >= 0 || L.c.indexOf('--on-hero') >= 0 ? 'var(--on-hero)' : L.c, last ? 60 : 0)}
+        <div class="hy-time"><span ${raw(on ? 'data-timer-text' : '')} role="timer" aria-live="off">${mmss(r)}</span><small>${on ? (run ? (last ? 'last minute' : 'ends ' + endsAt(s)) : 'paused') : 'minutes'}</small></div></div>
       ${ctl}
       ${next ? html`<p class="hy-next"><span>Next</span> ${next.name}${next.sub !== 'Any chapter' && next.sub !== 'Any paper' ? ' · ' + next.sub : ''}</p>` : ''}
       <div class="hy-sess">${sessionStrip(M, today)}<p>${today.length ? 'Today · ' + plural(today.length, 'session') + ' · ' + fmtMins(fm) + ' focused' : 'No focus sessions yet today'}<span class="kbd-hint" aria-hidden="true"> · <kbd class="kbd">Space</kbd> ${!on ? 'starts' : run ? 'pauses' : 'resumes'}</span></p></div>
@@ -188,7 +195,7 @@ function goalPanel(M, S) {
   const togo = Math.max(0, tgt - hrs - sess / 60);
   return html`<section class="hy-panel hy-goal" aria-labelledby="hy-h-goal">
     <div class="hy-ph"><h2 id="hy-h-goal">${icon('target')}Today’s goal</h2><span class="lbl">${d ? d.label : 'Outside the plan'}${S.total ? ' · ' + S.done + ' / ' + S.total + ' done' : ''}</span></div>
-    <div class="hy-hrs"><b data-pop="hrs" data-v="${fmt1(hrs)}">${fmt1(hrs)}</b><span>/ ${fmt1(tgt)} h studied</span><span class="grow"></span>${sess ? html`<span class="chip ink" title="Added to today’s hours when the session ends">+${fmtMins(sess)} now</span>` : ''}${hit ? html`<span class="chip good">${icon('check')}Target hit</span>` : tgt ? html`<span class="chip">${togo ? fmt1(togo) + ' h to go' : 'Target in reach'}</span>` : ''}</div>
+    <div class="hy-hrs"><b data-pop="hrs" data-v="${fmt1(hrs)}">${fmt1(hrs)}</b><span>/ ${fmt1(tgt)} h studied</span><span class="grow"></span>${sess ? html`<span class="chip ink" data-sess-chip title="Added to today’s hours when the session ends">+${fmtMins(sess)} now</span>` : ''}${hit ? html`<span class="chip good">${icon('check')}Target hit</span>` : tgt ? html`<span class="chip">${togo ? fmt1(togo) + ' h to go' : 'Target in reach'}</span>` : ''}</div>
     ${tgt ? hourBlocks(hrs, sess, tgt, hit, fmt1(hrs) + ' of ' + fmt1(tgt) + ' hours studied today' + (sess ? ', plus ' + plural(sess, 'minute') + ' in this session' : '')) : html`<div class="meter" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="No study target today"><i style="width:0%"></i></div>`}
     <p class="hy-say">${say}</p>
     ${d ? dayStrip(B) : ''}
@@ -287,6 +294,12 @@ function render() {
   pending = false;
   const fid = mine ? a.id : '', top = el.scrollTop, sc = {};
   el.querySelectorAll('[data-scroll]').forEach((n) => { sc[n.dataset.scroll] = n.scrollTop; });
+  // a session that has just started winds up; the "+Xm now" chip is where finished minutes fly from
+  const nl = live(), st = timer.state();
+  if (prevLive === false && nl && timer.running() && st.startedAt && Date.now() - Date.parse(st.startedAt) < 5000 && !reducedMotion()) windAt = Date.now();
+  prevLive = nl;
+  const chip = el.querySelector('[data-sess-chip]'), chipAt = chip ? chip.getBoundingClientRect() : null, chipTxt = chip ? chip.textContent : '';
+  lastK = lastKey();
   el.innerHTML = String(screen());
   el.scrollTop = top;
   el.querySelectorAll('[data-scroll]').forEach((n) => { if (sc[n.dataset.scroll]) n.scrollTop = sc[n.dataset.scroll]; });
@@ -299,7 +312,99 @@ function render() {
   // a number that just changed (push-ups, hours) gives a small bounce
   const was = popped; popped = {};
   el.querySelectorAll('[data-pop]').forEach((n) => { const k = n.dataset.pop; popped[k] = n.dataset.v; if (was && was[k] != null && was[k] !== n.dataset.v) n.classList.add('pop'); });
+  // today's hours went up (a session ended): they land once the completion screen is out of the way
+  if (was && was.hrs != null && +popped.hrs > +was.hrs) {
+    landQ = { from: landQ ? landQ.from : +was.hrs, to: +popped.hrs, at: chipAt || (landQ && landQ.at), txt: chipTxt || (landQ && landQ.txt) };
+    const n = el.querySelector('[data-pop="hrs"]'); if (n) { n.classList.remove('pop'); n.textContent = fmt1(landQ.from); }
+  }
+  if (windAt && Date.now() - windAt < 750) windDigits();
+  tryLand();
   title();
+}
+
+// ---------- motion ----------
+// 1. wind-up: the ticks, the ring and the marker sweep round into place (CSS) while the time counts up to the length
+function windDigits() {
+  const t0 = windAt, D = 650, ease = (x) => 1 - Math.pow(1 - x, 3);
+  const step = () => {
+    const n = el && el.querySelector('.hy-time [data-timer-text]'); if (!n || windAt !== t0) return;
+    const k = Math.min(1, (Date.now() - t0) / D), target = timer.remaining();
+    n.textContent = mmss(k >= 1 ? target : target * ease(k));
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+  setTimeout(() => { const n = el && el.querySelector('.hy-time [data-timer-text]'); if (n && windAt === t0) n.textContent = mmss(timer.remaining()); }, D + 60);
+}
+// 2. the last minute: the dial redraws as seconds at 60 s left, and the time beats in the last 10
+function lastKey() {
+  const s = timer.state();
+  if (!live() || !timer.MODES[s.mode].focus) return '';
+  const r = timer.remaining();
+  return r <= 10 && timer.running() ? 'T' : r <= 60 ? 'L' : '';
+}
+// … and at zero the ring floods the card with the paper's colour before the completion screen comes up (timer.js waits)
+timer.onFinale((s) => {
+  if (!el || reducedMotion()) return 0;
+  const card = el.querySelector('.hy-timer'), ring = el.querySelector('.hy-ring');
+  if (!card || !ring) return 0;
+  const c = card.getBoundingClientRect(), r = ring.getBoundingClientRect(), L = s.deep ? label(model(), s.focus) : null;
+  const col = !L || L.c.indexOf('--ink') >= 0 ? 'var(--on-hero)' : L.c;
+  const box = document.createElement('div');
+  box.className = 'hy-flood'; box.setAttribute('aria-hidden', 'true');
+  box.style.cssText = 'left:' + c.left + 'px;top:' + c.top + 'px;width:' + c.width + 'px;height:' + c.height + 'px';
+  box.innerHTML = '<i style="left:' + (r.left - c.left) + 'px;top:' + (r.top - c.top) + 'px;width:' + r.width + 'px;height:' + r.height + 'px;--c:' + col + '"></i>';
+  document.body.append(box);
+  setTimeout(() => box.remove(), 1300);
+  floodUntil = Date.now() + 1400;   // the hours land after the flood and the completion screen, not under them
+  return 950;
+});
+// 3. hours land: the "+Xm now" chip flies into today's hours, which count up, while the stretch it adds on the
+// hour blocks turns from hatched to solid
+function tryLand() {
+  if (!landQ || !el || Date.now() < floodUntil || document.querySelector('.focus-mode')) return;
+  const q = landQ; landQ = null;
+  const num = el.querySelector('[data-pop="hrs"]');
+  if (!num) return;
+  if (reducedMotion()) { num.textContent = fmt1(q.to); return; }
+  num.textContent = fmt1(q.from);
+  const bar = el.querySelector('.hy-hours');
+  let delay = 120;
+  if (q.at && q.txt && q.at.width) {
+    const to = num.getBoundingClientRect(), g = document.createElement('span');
+    g.className = 'chip ink hy-ghost'; g.textContent = q.txt; g.setAttribute('aria-hidden', 'true');
+    g.style.cssText = 'left:' + q.at.left + 'px;top:' + q.at.top + 'px';
+    document.body.append(g);
+    try { g.animate([{ transform: 'none', opacity: 1 }, { transform: 'translate(' + (to.left - q.at.left) + 'px,' + (to.top + to.height / 2 - q.at.top - q.at.height / 2) + 'px) scale(.5)', opacity: 0 }], { duration: 560, easing: 'cubic-bezier(.5,0,.75,.4)', fill: 'forwards' }); } catch (e) { /* no animations */ }
+    setTimeout(() => g.remove(), 620);
+    delay = 520;
+  }
+  if (bar) landBlocks(bar, q.from, q.to, delay);
+  setTimeout(() => countUp(num, q.from, q.to), delay);
+}
+function countUp(n, a, b) {
+  const t0 = Date.now(), D = 700;
+  const step = () => {
+    if (!n.isConnected) return;
+    const k = Math.min(1, (Date.now() - t0) / D);
+    n.textContent = fmt1(a + (b - a) * (1 - Math.pow(1 - k, 3)));
+    if (k < 1) requestAnimationFrame(step); else { n.classList.remove('pop'); void n.offsetWidth; n.classList.add('pop'); }
+  };
+  requestAnimationFrame(step);
+  setTimeout(() => { if (n.isConnected && n.textContent !== fmt1(b)) { n.textContent = fmt1(b); n.classList.add('pop'); } }, D + 80);
+}
+function landBlocks(bar, a, b, delay) {
+  let k = 0;
+  [...bar.children].forEach((blk, i) => {
+    const sz = parseFloat(blk.style.flexGrow) || 1, w0 = clamp01((a - i) / sz) * 100, w1 = clamp01((b - i) / sz) * 100, fill = blk.querySelector('b');
+    if (w1 <= w0 || !fill) return;
+    const s = document.createElement('s');
+    s.className = 'hy-land'; s.style.cssText = 'left:' + w0.toFixed(1) + '%;width:' + (w1 - w0).toFixed(1) + '%';
+    blk.append(s);
+    fill.style.width = w0.toFixed(1) + '%';
+    const d = delay + k++ * 140;
+    setTimeout(() => { if (fill.isConnected) { fill.style.transition = 'width .6s cubic-bezier(.3,.9,.3,1)'; fill.style.width = w1.toFixed(1) + '%'; } }, d);
+    setTimeout(() => s.remove(), d + 700);
+  });
 }
 const SWAP = { 'hy-go': 'hy-toggle', 'hy-break': 'hy-toggle', 'hy-toggle': 'hy-go', 'hy-end': 'hy-go', 'hy-skip': 'hy-go', 'hy-lost': 'hy-toggle', 'hy-push-all': 'hy-push-5', 'hy-push-undo': 'hy-push-5', 'hy-gen': 'hy-gen', 'hy-mini': 'hy-go' };
 const soon = () => { if (!soonT) soonT = setTimeout(render, 40); };
@@ -313,6 +418,8 @@ function patchGoal() {
 }
 function clock() {
   if (!el) return;
+  if (lastKey() !== lastK) soon();   // into the last minute, or the last ten seconds
+  tryLand();                         // the completion screen has closed
   const c = el.querySelector('[data-hy-clock]'), t = fmtClock(nowMin());
   if (c && c.textContent !== t) {
     c.textContent = t;
@@ -358,7 +465,7 @@ export function open() {
   prevFocus = document.activeElement;
   el = document.createElement('div');
   el.className = 'hyper intro'; el.id = 'hyper'; el.tabIndex = -1;
-  popped = null;
+  popped = null; prevLive = null; landQ = null; windAt = 0;
   setTimeout(() => { if (el) el.classList.remove('intro'); }, 1300);   // the cards rise in once, on opening (and the rings draw, the dots pop in)
   el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Hyper study mode');
   el.addEventListener('click', onClick);
