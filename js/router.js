@@ -166,7 +166,7 @@ export function render(mode) {
     if (enter) countUp(main);
     drawAll(main, enter);
     if (before) live.play(main, before); else live.reset();
-    if (view.after) { try { view.after(page, M, cur.q); } catch (e) { console.error(e); } }
+    if (view.after) { try { view.after(page, M, cur.q, enter); } catch (e) { console.error(e); } }
     try { jump.build(main, r.id); } catch (e) { console.error(e); }
     if (enter && ry == null) revealBelowFold(page);   // coming back mid-page, everything is already in place
     updateShell(M, r.id);

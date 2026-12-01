@@ -7,7 +7,8 @@ import { model } from './model.js';
 import { $, $$, esc, plural, todayStr, debounce, isDate, addDays, now, nowMin } from './util.js';
 import { toast, menu, closeMenu, menuOpen, modalOpen } from './components.js';
 import { drawAll } from './charts.js';
-import { applyTheme, setTheme, resolvedTheme, onSystemTheme, setOpen, setPref, pref } from './prefs.js';
+import { applyTheme, setTheme, resolvedTheme, onSystemTheme, setOpen, setPref, pref, tickPhase } from './prefs.js';
+import * as board from './board.js';
 import { openReview, promptWeek } from './weekly.js';
 import { buildShell, layoutTabs, placeIndicator, moreMenu, moreSheet, notifications, profileMenu, shortcutsHelp, quickMenu } from './shell.js';
 import { openCustomise } from './dashlayout.js';
@@ -212,7 +213,7 @@ function tickCountdowns() {
   $$('[data-cd-at]').forEach((box) => {
     const ms = Math.max(0, +box.dataset.cdAt - now().getTime()), s = Math.floor(ms / 1000);
     const p = { d: Math.floor(s / 86400), h: Math.floor((s % 86400) / 3600), m: Math.floor((s % 3600) / 60), s: s % 60 };
-    ['d', 'h', 'm', 's'].forEach((k) => { const el = box.querySelector('[data-cd="' + k + '"]'); const v = k === 'd' ? String(p.d) : String(p[k]).padStart(2, '0'); if (el && el.textContent !== v) el.textContent = v; });
+    ['d', 'h', 'm', 's'].forEach((k) => { const el = box.querySelector('[data-cd="' + k + '"]'); const v = k === 'd' ? String(p.d) : String(p[k]).padStart(2, '0'); if (el && el.textContent !== v) { el.textContent = v; board.tickCell(el); } });
   });
 }
 
@@ -283,7 +284,7 @@ async function boot() {
   document.body.classList.add('ready');
   if (kind === 'memory') { $('#banner').innerHTML = '<div class="banner" role="alert">This browser is blocking storage, so changes won’t survive a reload. Download a backup from Tools before closing.</div>'; }
   onSystemTheme(() => renderSoon());
-  setInterval(() => { timer.tick(); tickCountdowns(); }, 1000);
+  setInterval(() => { timer.tick(); tickCountdowns(); if (tickPhase()) renderSoon(); }, 1000);   // Dawn to night repaints as the day moves on
   timer.tick();
   // installable offline app + the 10 PM reminder
   pwa.registerSW((hash) => go(hash));

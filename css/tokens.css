@@ -155,3 +155,85 @@
   --brand: #ef5a6f; --on-brand: #2e060f; --on-brand-2: #3a0a15;
   --hero: #fff1db; --on-hero: #1c2238; --on-hero-2: #434f78; --hero-track: #e8d8be;
 }
+
+/* Exam hall board: graphite and amber, monospaced figures, split-flap cells on the countdown (views.css, board.js).
+   Light keeps a graphite hero with an amber What now? card; dark turns the hero amber, like a lit departures board.
+   --flap-* are the countdown's cells: amber figures on graphite in both modes. */
+:root[data-palette="hall"] {
+  --bg: #e9e7e2; --surface: #f7f6f3; --soft: #dedbd4; --soft-2: #f0eee9;
+  --ink: #16181b; --ink-2: #3d4045; --ink-3: #595c61; --ink-4: #9a9890;
+  --line: #dbd8d1; --line-2: #c6c2ba; --hatch: #bdb9b0; --track: #e2dfd8;
+  --brand: #f2a33a; --on-brand: #2a1a02; --on-brand-2: #4a3006;
+  --hero: #17191c; --on-hero: #f5f1e8; --on-hero-2: #a8a59c; --hero-track: #34373c;
+  --flap-bg: #26292e; --flap-ink: #f2a33a; --flap-split: #111214;
+  --font-num: 'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+}
+:root[data-palette="hall"][data-theme="dark"] {
+  --bg: #0f1113; --surface: #181b1e; --soft: #202327; --soft-2: #1e2124;
+  --ink: #ece8df; --ink-2: #c2bfb6; --ink-3: #8f9296; --ink-4: #63666b;
+  --line: #272a2e; --line-2: #35393e; --hatch: #41454a; --track: #272a2e;
+  --brand: #23262b; --on-brand: #f2a33a; --on-brand-2: #c9b48f;
+  --hero: #f2a33a; --on-hero: #1a1203; --on-hero-2: #573a06; --hero-track: #c98522;
+  --flap-bg: #17191c; --flap-ink: #f2a33a; --flap-split: #0b0c0e;
+}
+
+/* Dawn to night: the colours follow the clock (prefs.js sets data-phase): sand from 5 AM, clean white from 11, dusk
+   lavender from 5 PM, night from 8 PM. Each phase has a light and a dark set; with the theme on System, Vayu itself
+   turns dark at 8 PM and light again at 5 AM. */
+:root[data-palette="dawn"] body { transition: background-color 1.2s var(--ease); }
+:root[data-palette="dawn"][data-phase="morning"] {
+  --bg: #f6ebdd; --surface: #fffaf3; --soft: #efdfca; --soft-2: #fbf3e8;
+  --ink: #2b2118; --ink-2: #54443a; --ink-3: #6b5849; --ink-4: #a8937f;
+  --line: #ecdcc8; --line-2: #dcc6ab; --hatch: #d2bb9f; --track: #f1e3d1;
+  --brand: #d98a33; --on-brand: #2b1404; --on-brand-2: #45260a;
+  --hero: #3a2a1c; --on-hero: #fbf1e4; --on-hero-2: #cdb79f; --hero-track: #57432f;
+}
+:root[data-palette="dawn"][data-phase="day"] {
+  --bg: #f4f4f0; --surface: #ffffff; --soft: #e8e8e2; --soft-2: #f7f7f4;
+  --ink: #161816; --ink-2: #444843; --ink-3: #5e625c; --ink-4: #9a9d96;
+  --line: #e2e3dd; --line-2: #cfd1c9; --hatch: #c5c8bf; --track: #ebece6;
+  --brand: #1f7363; --on-brand: #eef7f4; --on-brand-2: #d9eee8;
+  --hero: #13312b; --on-hero: #f1f6f3; --on-hero-2: #a9c3bb; --hero-track: #2b4a43;
+}
+:root[data-palette="dawn"][data-phase="evening"] {
+  --bg: #ebe8f4; --surface: #faf9fe; --soft: #e0dcef; --soft-2: #f4f2fa;
+  --ink: #1d1b33; --ink-2: #45425f; --ink-3: #5c5877; --ink-4: #9c98b5;
+  --line: #e0dcee; --line-2: #ccc7e0; --hatch: #c2bcd8; --track: #e6e2f2;
+  --brand: #5f4fd6; --on-brand: #ffffff; --on-brand-2: #ebe8ff;
+  --hero: #232a4a; --on-hero: #eeecf8; --on-hero-2: #aaa6c8; --hero-track: #3a4268;
+}
+:root[data-palette="dawn"][data-phase="night"] {
+  --bg: #dfe1ea; --surface: #f3f4f8; --soft: #d3d6e2; --soft-2: #eceef4;
+  --ink: #151726; --ink-2: #3d4157; --ink-3: #525770; --ink-4: #8d91a6;
+  --line: #d3d6e1; --line-2: #bfc3d3; --hatch: #b5b9cb; --track: #d9dce6;
+  --brand: #5a4cc9; --on-brand: #ffffff; --on-brand-2: #e4e0ff;
+  --hero: #0e0f1a; --on-hero: #e6e5f2; --on-hero-2: #9d9bb5; --hero-track: #2a2b40;
+}
+:root[data-palette="dawn"][data-phase="morning"][data-theme="dark"] {
+  --bg: #1a140f; --surface: #241c15; --soft: #2e241b; --soft-2: #2b2219;
+  --ink: #f3e6d6; --ink-2: #d9c7b2; --ink-3: #b09a83; --ink-4: #7a6754;
+  --line: #33281e; --line-2: #45372a; --hatch: #524234; --track: #33281e;
+  --brand: #e59a4e; --on-brand: #2a1404; --on-brand-2: #3d2008;
+  --hero: #f3e6d6; --on-hero: #2b2118; --on-hero-2: #6b5849; --hero-track: #dccab4;
+}
+:root[data-palette="dawn"][data-phase="day"][data-theme="dark"] {
+  --bg: #0e1413; --surface: #161e1c; --soft: #1d2725; --soft-2: #1b2422;
+  --ink: #e3eeea; --ink-2: #bdccc7; --ink-3: #8fa39d; --ink-4: #5f716c;
+  --line: #233030; --line-2: #314140; --hatch: #3c4e4c; --track: #233030;
+  --brand: #5db6a2; --on-brand: #062a22; --on-brand-2: #0b3a30;
+  --hero: #e3eeea; --on-hero: #13312b; --on-hero-2: #4f6b63; --hero-track: #c5d6d0;
+}
+:root[data-palette="dawn"][data-phase="evening"][data-theme="dark"] {
+  --bg: #12152a; --surface: #1a1e38; --soft: #222746; --soft-2: #202541;
+  --ink: #ece9f7; --ink-2: #c9c5e2; --ink-3: #a29ec2; --ink-4: #6d6a8c;
+  --line: #2a2f50; --line-2: #383e63; --hatch: #444a70; --track: #2a2f50;
+  --brand: #b3a6f5; --on-brand: #1d1650; --on-brand-2: #2a2266;
+  --hero: #ece9f7; --on-hero: #232a4a; --on-hero-2: #5c5877; --hero-track: #d3cfe9;
+}
+:root[data-palette="dawn"][data-phase="night"][data-theme="dark"] {
+  --bg: #08090f; --surface: #10121c; --soft: #171a27; --soft-2: #151824;
+  --ink: #d9d7e6; --ink-2: #b3b1c6; --ink-3: #8b88a0; --ink-4: #5c5a70;
+  --line: #1c1f2e; --line-2: #282b3e; --hatch: #32364b; --track: #1c1f2e;
+  --brand: #8e81e8; --on-brand: #120d3a; --on-brand-2: #1d1752;
+  --hero: #d9d7e6; --on-hero: #151726; --on-hero-2: #525770; --hero-track: #bdbbd0;
+}

@@ -5,6 +5,7 @@
    and a day-by-day step slides in instead. A redraw half-way through picks the movement up where it was.
    Nothing moves with "reduce motion". */
 import { $$, reducedMotion } from './util.js';
+import { flipTo } from './board.js';
 
 const NUMS = '[data-count], .tile .value, .hc-nums b, .mt-val b, .ct-tile b, .sd-n, .ring-t, .paper-num .value';
 const BARS = '.meter > i, .hbar > i';
@@ -39,6 +40,7 @@ function collect(root) {
   $$(NUMS, root).forEach((el) => { if (!el.closest('[data-turn]')) add('n', el, numOf(el)); });
   $$(BARS, root).forEach((el) => add('b', el, parseFloat(el.style.width)));
   $$(RINGS, root).forEach((el) => add('r', el, ringOf(el)));
+  $$('[data-flap]', root).forEach((el) => { if (!el.hasAttribute('data-flap-turn')) add('f', el, +el.dataset.flap); });   // the Exam hall board's cells
   return out;
 }
 
@@ -64,6 +66,7 @@ export function play(root, before) {
 function run(a, x, at) {
   const el = a.el;
   if (a.kind === 'n') return roll(el, x, at);
+  if (a.kind === 'f') { if (at < 150) flipTo(el, x.from, x.to); return; }   // a redraw mid-flip just shows the number
   if (a.kind === 'r') {
     const c = parseFloat(el.getAttribute('stroke-dasharray'));
     el.animate([{ strokeDashoffset: c * (1 - x.from) }, { strokeDashoffset: c * (1 - x.to) }], { duration: ROLL, easing: EASE }).currentTime = at;

@@ -26,6 +26,23 @@
 .odo-f { visibility: hidden; }
 .odo-s { position: absolute; left: 0; right: 0; top: 0; display: flex; flex-direction: column; }
 .odo-s > span { display: block; height: 1.1em; line-height: 1.1; text-align: center; }
+/* Exam hall board (tokens.css, board.js): monospaced figures everywhere; the countdown in split-flap cells (amber on
+   graphite, a hairline across the middle), the clock's figures in small cells that drop in as they change, and a thin
+   line that sweeps along the bottom of the card once a minute */
+:root[data-palette="hall"] :is(.value, .num, .hy-cd-d, .hy-cd-hms, .hy-time span, .fx-time span, .hy-hrs > b, .hy-big > b, .fm-big b, .live) { font-family: var(--font-num); letter-spacing: -.02em; }
+.flaps { display: inline-flex; gap: .09em; perspective: 320px; vertical-align: baseline; }
+.flap { display: inline-block; min-width: 1.2ch; padding: .05em .1em; border-radius: .14em; text-align: center; line-height: 1.08; color: var(--flap-ink);
+  background: linear-gradient(var(--flap-bg) calc(50% - .5px), var(--flap-split) calc(50% - .5px) calc(50% + .5px), var(--flap-bg) calc(50% + .5px)); backface-visibility: hidden; }
+:root[data-palette="hall"] .dsum .ds-cd .value { font-size: 32px; }
+:root[data-palette="hall"] .ds-cd .value small { margin-left: 4px; }
+:root[data-palette="hall"] .ds-cd .lbl { font-family: var(--font-num); font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; }
+:root[data-palette="hall"] .ds-clock b { display: inline-block; margin-left: 3px; padding: 0 .2em; border-radius: 4px; color: var(--flap-ink);
+  background: linear-gradient(var(--flap-bg) calc(50% - .5px), var(--flap-split) calc(50% - .5px) calc(50% + .5px), var(--flap-bg) calc(50% + .5px)); }
+:root[data-palette="hall"] .ds-cd { position: relative; overflow: hidden; }
+:root[data-palette="hall"] .ds-cd::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--flap-ink); transform-origin: left; animation: hall-sweep 60s linear var(--sweep, 0s) infinite; pointer-events: none; }
+:root[data-palette="hall"][data-theme="dark"] .ds-cd::after { background: var(--on-hero); }
+@keyframes hall-sweep { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { :root[data-palette="hall"] .ds-cd::after { display: none; } }
 /* the final month: the countdown counts study hours under a red rule */
 .ds-cd.final { position: relative; overflow: hidden; }
 .ds-cd.final::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--bad-mark); }
@@ -803,6 +820,18 @@ body.focus-on { overflow: hidden; }
 .fx-ok { display: inline-flex; gap: 8px; align-items: center; margin: 0; color: #5fd391; }
 .fx-ok svg { width: 18px; height: 18px; }
 @media (prefers-reduced-motion: reduce) { .fx-ring.fx-on svg { animation: none; } .focus-mode { animation: none; } }
+/* Dawn to night: deep focus takes the colour of the hour, and the ring breathes: in for about four seconds as it
+   grows, out as it settles, with a soft ring of light going out on each breath (Hyper study's ring too) */
+:root[data-palette="dawn"][data-phase="morning"] .focus-mode { --fx-bg: #1a130c; --dawn-glow: #e59a4e; }
+:root[data-palette="dawn"][data-phase="day"] .focus-mode { --fx-bg: #0b1412; --dawn-glow: #5db6a2; }
+:root[data-palette="dawn"][data-phase="evening"] .focus-mode { --fx-bg: #11142a; --dawn-glow: #b3a6f5; }
+:root[data-palette="dawn"][data-phase="night"] .focus-mode { --fx-bg: #07080e; --dawn-glow: #8e81e8; }
+:root[data-palette="dawn"] .fx-ring.fx-on svg, :root[data-palette="dawn"] .hy-ring.on svg { animation: dawn-breathe 10s ease-in-out infinite; }
+:root[data-palette="dawn"] .fx-ring.fx-on::before, :root[data-palette="dawn"] .hy-ring.on::before { content: ''; position: absolute; inset: 7%; border-radius: 50%;
+  border: 2px solid var(--dawn-glow, var(--on-hero)); opacity: 0; pointer-events: none; animation: dawn-halo 10s ease-out infinite; }
+@keyframes dawn-breathe { 0%, 100% { transform: scale(.97); } 42%, 52% { transform: scale(1.05); } }
+@keyframes dawn-halo { 0% { transform: scale(.95); opacity: 0; } 30% { opacity: .55; } 55% { transform: scale(1.14); opacity: 0; } 100% { transform: scale(1.14); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { :root[data-palette="dawn"] :is(.fx-ring.fx-on, .hy-ring.on) svg { animation: none; } :root[data-palette="dawn"] :is(.fx-ring.fx-on, .hy-ring.on)::before { display: none; } }
 @media (max-width: 480px) { .fx-bot .fx-btn { flex: 1 1 30%; justify-content: center; padding-left: 8px; padding-right: 8px; } }
 
 /* ================= What now? (Dashboard) ================= */

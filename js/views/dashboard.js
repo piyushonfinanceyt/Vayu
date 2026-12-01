@@ -11,6 +11,7 @@
    Customise hides cards and changes their order within a band (dashlayout.js, saved on this device). */
 import { html, raw, esc, fmt1, fmtN, fmtD, fmtDS, fmtDL, fmtLong, plural, mmss, pct, diff, addDays, mondayOf, nowMin, fmtClock, greeting, now, typeName, clamp01, todayStr, sortBy, reducedMotion } from '../util.js';
 import { pref, setPref } from '../prefs.js';
+import * as board from '../board.js';
 import { EXAM } from '../drill.js';
 import { icon } from '../icons.js';
 import { card, chip, status, ring, meter, empty, linkBtn, toast } from '../components.js';
@@ -71,6 +72,8 @@ function odometer(from, to) {
   return out;
 }
 function playTurn(page) {
+  const flap = page && page.querySelector('[data-flap-turn]');
+  if (flap && turn) { if (performance.now() - turn.t0 < 300) board.flipTo(flap, turn.from, turn.to, 380); return; }
   const box = page && page.querySelector('[data-turn]');
   if (!box || !turn || !box.animate) return;
   const at = performance.now() - turn.t0;
@@ -87,22 +90,27 @@ function summary(M) {
   const J = M.journey, st = M.st, syl = diff(M.t, st.syllabusDeadline), fin = diff(M.t, J.finish);
   const sylPos = clamp01(diff(J.start, st.syllabusDeadline) / J.days) * 100, finPos = clamp01(diff(J.start, J.finish) / J.days) * 100;
   const two = (v) => String(v).padStart(2, '0');
-  const last = finalOn(M) && M.t < st.examDate, T = dayTurn(M, d);
-  const days = T ? html`<span class="odo" data-turn aria-hidden="true">${raw(odometer(T.from, T.to))}</span><span class="sr-only">${d}</span>` : null;
+  const last = finalOn(M) && M.t < st.examDate, T = dayTurn(M, d), B = board.boardOn();
+  // the days during a day turn: an odometer, or on the Exam hall board, flaps that flip from the last number seen
+  const days = T ? (B ? html`${raw(board.flaps(performance.now() - T.t0 < 300 ? T.from : T.to).replace('<span class="flaps"', '<span class="flaps" data-flap-turn'))}<span class="sr-only">${d}</span>`
+    : html`<span class="odo" data-turn aria-hidden="true">${raw(odometer(T.from, T.to))}</span><span class="sr-only">${d}</span>`) : null;
   const hms = html`<b data-cd="h">${two(h)}</b>h <b data-cd="m">${two(m)}</b>m <b data-cd="s">${two(sec)}</b>s`;
   const clockLbl = d + ' days, ' + h + ' hours and ' + m + ' minutes to Paper 1';
   let main, foot;
   if (last) {
     const H = hoursLeft(M);
-    main = html`<span class="value"><span data-count="${H}">${fmtN(H)}</span><small> study hours left</small></span>
-      <span class="ds-clock num" role="timer" aria-label="${clockLbl}" data-cd-at="${at.getTime()}">${T ? html`<b class="ds-d">${days}</b>` : html`<b class="ds-d" data-cd="d">${d}</b>`}d ${hms}</span>`;
+    const big = B ? html`${raw(board.flaps(H))}<span class="sr-only">${H}</span>` : html`<span data-count="${H}">${fmtN(H)}</span>`;
+    main = html`<span class="value">${big}<small> study hours left</small></span>
+      <span class="ds-clock num" role="timer" aria-label="${clockLbl}" data-cd-at="${at.getTime()}">${T && !B ? html`<b class="ds-d">${days}</b>` : html`<b class="ds-d" data-cd="d">${d}</b>`}d ${hms}</span>`;
     foot = html`<span>Your plan’s targets to ${fmtDS(addDays(st.examDate, -1))}</span>`;
   } else {
-    main = html`<span class="value">${T ? days : html`<span data-count="${d}">${d}</span>`}<small> ${d === 1 ? 'day' : 'days'} to go</small></span>
+    const big = T ? days : B ? html`${raw(board.flaps(d))}<span class="sr-only">${d}</span>` : html`<span data-count="${d}">${d}</span>`;
+    main = html`<span class="value">${big}<small> ${d === 1 ? 'day' : 'days'} to go</small></span>
       <span class="ds-clock num" role="timer" aria-label="${clockLbl}" data-cd-at="${at.getTime()}">${hms}</span>`;
     foot = html`<span>${J.num ? html`Day <b>${J.num}</b> of ${J.days}` : M.t < J.start ? 'Day 1 on ' + fmtDS(J.start) : 'Journey complete'}</span>`;
   }
-  const cd = html`<div class="tile hero ds-cd ${last ? 'final' : ''}" role="group" aria-label="Countdown to Paper 1">
+  // on the board, a thin amber line sweeps along the bottom of the card once a minute, in step with the seconds
+  const cd = html`<div class="tile hero ds-cd ${last ? 'final' : ''}" role="group" aria-label="Countdown to Paper 1" style="${B ? '--sweep:-' + (59 - sec) + 's' : ''}">
     <span class="lbl ds-cd-top"><span class="row" style="gap:6px">${icon('cap')}Paper 1 · Accounts</span><span>${fmtD(st.examDate)} · ${fmtClock(at.getHours() * 60 + at.getMinutes())}</span></span>
     <span class="ds-cd-main">${main}</span>
     <div class="jtrack" role="img" aria-label="${J.num ? 'Day ' + J.num + ' of ' + J.days : 'Journey'}, ${Math.round(J.elapsed * 100)}% of the journey gone"><i style="width:${(J.elapsed * 100).toFixed(1)}%"></i><b style="left:${sylPos.toFixed(1)}%" title="R1 deadline"></b><b style="left:${finPos.toFixed(1)}%" title="Finish line"></b></div>
@@ -404,7 +412,10 @@ export default {
     return html`${welcome(M)}${review}${isShown('summary') ? summary(M) : ''}${finalOn(M) ? finalCard(M) : ''}${raw(bands)}
       <div class="dash-foot"><button type="button" class="btn ghost sm" data-act="dash-customise">${icon('grid')}Customise the dashboard</button></div>`;
   },
-  after(page) { playTurn(page); },
+  after(page, M, q, enter) {
+    playTurn(page);
+    if (enter && board.boardOn() && !(page && page.querySelector('[data-flap-turn]'))) board.settle(page && page.querySelector('.ds-cd'));
+  },
   actions: {
     'arc-toggle': (el) => { const k = todayStr(), h = arc.config().habits.find((x) => x.id === el.dataset.id); if (h) arc.setVal(k, h, arc.val(k, h) >= 1 ? 0 : 1); },
     'arc-step': (el) => { const k = todayStr(), h = arc.config().habits.find((x) => x.id === el.dataset.id); if (h) arc.setVal(k, h, Math.max(0, arc.r2(arc.val(k, h) + (+el.dataset.dir) * h.step))); }
