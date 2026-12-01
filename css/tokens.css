@@ -43,6 +43,15 @@
   --shadow-pop: 0 2px 6px rgba(17, 17, 16, .08), 0 22px 48px -18px rgba(17, 17, 16, .32);
   --ring: 0 0 0 2px var(--bg), 0 0 0 4px var(--ink);
 
+  /* navigation chrome (dock, phone bottom bar): the contrasting card in light; a raised dark surface in dark,
+     so a big cream slab never glares at the bottom of a dark page. --chrome-hi is the one bright control on it (+). */
+  --chrome: var(--hero);
+  --on-chrome: var(--on-hero);
+  --on-chrome-2: var(--on-hero-2);
+  --chrome-line: transparent;
+  --chrome-hi: var(--on-hero);
+  --on-chrome-hi: var(--hero);
+
   --ease: cubic-bezier(.2, .8, .2, 1);
   --dur: .45s;
   --gutter: 16px;
@@ -78,6 +87,8 @@
   --area-1: #3987e5; --area-2: #199e70; --area-3: #9085e9; --area-4: #d95926; --area-5: #c98500; --area-6: #d55181; --area-7: #2f9d2f;
   --shadow: 0 1px 2px rgba(0, 0, 0, .5), 0 14px 34px -20px rgba(0, 0, 0, .8);
   --shadow-pop: 0 2px 6px rgba(0, 0, 0, .5), 0 22px 48px -18px rgba(0, 0, 0, .9);
+  --chrome: var(--soft); --on-chrome: var(--ink); --on-chrome-2: var(--ink-3); --chrome-line: var(--line-2);
+  --chrome-hi: var(--hero); --on-chrome-hi: var(--on-hero);
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme]) {
@@ -91,6 +102,8 @@
     --warn: #f2b955; --warn-bg: #2f2410; --warn-mark: #e3a136;
     --bad: #ff8a80; --bad-bg: #351715; --bad-mark: #f0625a;
     --info: #8db8f5; --info-bg: #14243b;
+    --chrome: var(--soft); --on-chrome: var(--ink); --on-chrome-2: var(--ink-3); --chrome-line: var(--line-2);
+    --chrome-hi: var(--hero); --on-chrome-hi: var(--on-hero);
   }
 }
 

@@ -30,7 +30,8 @@ table { border-collapse: collapse; width: 100%; }
 
 :focus { outline: none; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 8px; }
-.hero :focus-visible, .dock :focus-visible { outline-color: var(--on-hero); }
+.hero :focus-visible { outline-color: var(--on-hero); }
+.dock :focus-visible, .bottombar :focus-visible { outline-color: var(--on-chrome); }
 /* the page takes the focus on every page change (for screen readers): no frame around the whole page */
 #main:focus-visible { outline: none; }
 

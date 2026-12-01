@@ -6,8 +6,10 @@
 /* ---------- top bar ---------- */
 .topbar { position: sticky; top: 10px; z-index: 30; display: flex; align-items: center; gap: 10px; }
 /* a soft band behind the floating pills so scrolled content never fights with them */
-.topbar::before { content: ''; position: absolute; z-index: -1; left: 50%; width: 100vw; transform: translateX(-50%); top: -12px; bottom: -14px; background: color-mix(in srgb, var(--bg) 82%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); opacity: 0; transition: opacity .25s; pointer-events: none; }
+.topbar::before { content: ''; position: absolute; z-index: -1; left: 50%; width: 100vw; transform: translateX(-50%); top: -12px; bottom: -14px; background: color-mix(in srgb, var(--bg) 82%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); opacity: 0; transition: opacity .25s, bottom .3s var(--ease); pointer-events: none; }
 body.scrolled .topbar::before { opacity: 1; }
+/* once the section chips stick under the top bar, the top bar's band stops where they start and the chips carry the band on (.jump::before) */
+body.scrolled:has(.jump.stuck) .topbar::before { bottom: -7px; }
 .pill { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-pill); box-shadow: var(--shadow); }
 .brand { display: flex; align-items: center; gap: 10px; padding: 5px 16px 5px 5px; text-decoration: none; flex: none; }
 /* the logo is always black, in every theme and mode: fixed colours, not theme tokens; the faint ring keeps its edge on dark pages */
@@ -37,11 +39,11 @@ body.scrolled .topbar::before { opacity: 1; }
 .only-narrow { display: none; }
 
 /* ---------- dock ---------- */
-.dock { position: fixed; z-index: 31; left: 14px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 4px; padding: 8px; border-radius: var(--r-pill); background: var(--hero); color: var(--on-hero-2); box-shadow: var(--shadow-pop); }
+.dock { position: fixed; z-index: 31; left: 14px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 4px; padding: 8px; border-radius: var(--r-pill); background: var(--chrome); color: var(--on-chrome-2); border: 1px solid var(--chrome-line); box-shadow: var(--shadow-pop); }
 .dock button { position: relative; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; transition: background .2s, color .2s; }
-.dock button:hover, .dock button[aria-pressed="true"] { background: rgba(127, 127, 127, .22); color: var(--on-hero); }
+.dock button:hover, .dock button[aria-pressed="true"] { background: rgba(127, 127, 127, .22); color: var(--on-chrome); }
 .dock hr { width: 22px; height: 1px; border: 0; background: rgba(127, 127, 127, .35); margin: 4px auto; }
-.dock .badge { position: absolute; top: 4px; right: 4px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--on-hero); color: var(--hero); font-size: 10px; font-weight: 600; line-height: 16px; }
+.dock .badge { position: absolute; top: 4px; right: 4px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--chrome-hi); color: var(--on-chrome-hi); font-size: 10px; font-weight: 600; line-height: 16px; }
 .dock .run-dot { position: absolute; top: 9px; right: 9px; width: 7px; height: 7px; border-radius: 50%; background: var(--good-mark); animation: pulse 1.6s infinite; }
 [data-tip] { position: relative; }
 .dock [data-tip]:hover::after, .dock [data-tip]:focus-visible::after {
@@ -71,9 +73,12 @@ body.scrolled .topbar::before { opacity: 1; }
 .more-grid section { min-width: 0; }
 
 /* ---------- jump bar: section chips on long pages (jump.js) ---------- */
-.jump { position: sticky; top: 64px; z-index: 26; display: flex; width: max-content; max-width: 100%; margin: -4px 0 16px; padding: 4px; border-radius: var(--r-pill); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); transition: box-shadow .25s; }
-.jump.stuck { box-shadow: var(--shadow-pop); }
-.jump-in { display: flex; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+/* the pill itself is .jump-in, so the frosted band (.jump::before, painted under it) can run the full width behind it once stuck */
+.jump { position: sticky; top: 64px; z-index: 26; display: flex; width: max-content; max-width: 100%; margin: -4px 0 16px; }
+.jump::before { content: ''; position: absolute; z-index: -1; top: 0; bottom: -10px; left: calc(-1 * (max(0px, (100vw - 1400px) / 2) + var(--gutter) + var(--dock-w))); width: 100vw; background: color-mix(in srgb, var(--bg) 82%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); opacity: 0; transition: opacity .25s; pointer-events: none; }
+.jump.stuck::before { opacity: 1; }
+.jump-in { display: flex; gap: 2px; min-width: 0; padding: 4px; border-radius: var(--r-pill); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); transition: box-shadow .25s; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.jump.stuck .jump-in { box-shadow: var(--shadow-pop); }
 .jump-in::-webkit-scrollbar { display: none; }
 .jump button { flex: none; min-height: 34px; padding: 6px 13px; border-radius: var(--r-pill); font-size: 12.5px; color: var(--ink-2); white-space: nowrap; transition: background .3s var(--ease), color .3s var(--ease), transform .12s; }
 .jump button:hover { color: var(--ink); }
@@ -163,17 +168,18 @@ body.hyper-on .totop, body.focus-on .totop { visibility: hidden; }
   .app { padding: 10px var(--gutter) calc(104px + env(safe-area-inset-bottom)); }
   .topbar { top: 8px; }
   .tabs { display: none; }
+  .tabs + .top-right { margin-left: auto; }
   .live { display: none; }
   .brand b { font-size: 14px; }
   .page-head { margin: 22px 0 14px; }
-  .bottombar { position: fixed; z-index: 30; left: 10px; right: 10px; bottom: calc(12px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) 58px repeat(3, minmax(0, 1fr)); align-items: center; padding: 5px; border-radius: var(--r-pill); background: var(--hero); color: var(--on-hero-2); box-shadow: var(--shadow-pop); }
+  .bottombar { position: fixed; z-index: 30; left: 10px; right: 10px; bottom: calc(12px + env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) 58px repeat(3, minmax(0, 1fr)); align-items: center; padding: 5px; border-radius: var(--r-pill); background: var(--chrome); color: var(--on-chrome-2); border: 1px solid var(--chrome-line); box-shadow: var(--shadow-pop); }
   .bb-item { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-width: 0; min-height: 52px; padding: 0 2px; border-radius: var(--r-pill); text-decoration: none; font-size: 10.5px; letter-spacing: -.01em; transition: background .25s var(--ease), color .25s var(--ease), transform .12s; }
   .bb-item > span:last-child { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .bb-item[aria-current="page"] { color: var(--on-hero); background: rgba(127, 127, 127, .22); }
+  .bb-item[aria-current="page"] { color: var(--on-chrome); background: rgba(127, 127, 127, .22); }
   .bb-item:active { transform: scale(.92); }
   .bb-ic { position: relative; display: grid; }
-  .bb-n { position: absolute; top: -5px; left: 12px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--on-hero); color: var(--hero); font-size: 10px; font-weight: 600; line-height: 16px; text-align: center; }
-  .bb-add { justify-self: center; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--on-hero); color: var(--hero); transition: transform .15s var(--ease); }
+  .bb-n { position: absolute; top: -5px; left: 12px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--chrome-hi); color: var(--on-chrome-hi); font-size: 10px; font-weight: 600; line-height: 16px; text-align: center; box-shadow: 0 0 0 2px var(--chrome); }
+  .bb-add { justify-self: center; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: var(--chrome-hi); color: var(--on-chrome-hi); box-shadow: 0 4px 14px -4px rgba(0, 0, 0, .45); transition: transform .15s var(--ease); }
   .bb-add:active { transform: scale(.9); }
   .bb-add svg { width: 22px; height: 22px; }
   .jump { top: 60px; margin: -2px 0 14px; }
