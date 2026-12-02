@@ -10,7 +10,9 @@
    Today: today's study (the day's goal and its to-do list, block by block), the four target meters, the 10 PM log,
    today's run.
    Progress: Can I finish?, the next milestones, level, streak and badges (and Piyush on Finance from 13 Jan).
-   Customise hides cards and changes their order within a band (dashlayout.js, saved on this device). */
+   Customise hides cards and changes their order within a band (dashlayout.js, saved on this device).
+   On a phone the day comes first: the countdown, then What now? and Today's study straight under it, then the other
+   three numbers, Final month and the bands without those two. */
 import { html, raw, esc, fmt1, fmtN, fmtD, fmtDS, fmtDL, fmtLong, plural, mmss, pct, diff, addDays, mondayOf, nowMin, fmtClock, greeting, now, typeName, clamp01, todayStr, sortBy, reducedMotion } from '../util.js';
 import { pref, setPref } from '../prefs.js';
 import * as board from '../board.js';
@@ -28,6 +30,7 @@ import * as sync from '../sync.js';
 import { contentCard } from './insights.js';
 import { BANDS, bandCells, isShown } from '../dashlayout.js';
 import { replan, PACES, paceNow } from '../replan.js';
+import { currentView, renderSoon } from '../router.js';
 import { blockState, studyPlan, noHrs, dur, shortGoal, midSentence } from '../studyday.js';
 
 // ---------- the final month: from the 1st of the month before Paper 1 to the last paper ----------
@@ -143,7 +146,7 @@ function paceFoot(M, P) {
 }
 
 // ---------- the four key numbers ----------
-function summary(M) {
+function summary(M, split) {
   const P = nextPaper(M), X = P.next, at = X ? X.at : M.examAt, ms = Math.max(0, at - now()), s = Math.floor(ms / 1000);
   const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60), sec = s % 60;
   const st = M.st, two = (v) => String(v).padStart(2, '0');
@@ -176,6 +179,8 @@ function summary(M) {
   const week = html`<a class="tile" href="#/analytics"><span class="lbl">${icon('clock')}This week</span><span class="value"><span data-count="${Math.round(K.week.hrs * 10) / 10}" data-dec="1">${fmt1(K.week.hrs)}</span><small> / ${fmt1(K.week.target)} h</small></span>
     <span class="wk-bars ds-bars">${miniBars(vals, tgts, diff(ws, M.t), { w: 132, h: 28 })}</span>
     <span class="tile-foot"><span>${K.week.delta >= 0 ? '+' : '−'}${fmt1(Math.abs(K.week.delta))} h vs last week</span></span></a>`;
+  // split: the countdown on its own, and the other three numbers for further down (a phone's order)
+  if (split) return [html`<div class="dsum dsum-cd">${cd}</div>`, html`<div class="dsum">${r1}${pass}${week}</div>`];
   return html`<div class="dsum">${cd}${r1}${pass}${week}</div>`;
 }
 
@@ -411,7 +416,12 @@ function welcome(M) {
     <div class="row wrap"><label class="btn sm">${icon('upload')}Import a backup<input type="file" accept=".json,application/json" data-change="import" class="sr-only"></label><button type="button" class="btn sm ghost" data-act="welcome">Got it</button></div></section>`;
 }
 
-export default {
+// a phone: the width where the bottom bar takes over (shell.js); crossing it (a rotate, a resized window) redraws
+const PHONE = '(max-width: 767px)', LEAD = ['whatnow', 'plan'];
+const phone = () => { try { return matchMedia(PHONE).matches; } catch (e) { return false; } };
+try { matchMedia(PHONE).addEventListener('change', () => { if (currentView() === view) renderSoon(); }); } catch (e) { /* an old browser keeps the order it opened with */ }
+
+const view = {
   head(M) {
     const h = now().getHours(), name = (M.st.player || 'there').split(' ')[0];
     return {
@@ -436,11 +446,16 @@ export default {
       today: S.total ? esc(S.done + ' of ' + S.total + ' study tasks done') : '',
       progress: '<a href="#/analytics">Analytics' + icon('arrowR') + '</a>'
     };
+    // on a phone the day starts at the top: the countdown, then What now? and Today's study, then everything else
+    const lead = phone() ? LEAD.filter((id) => isShown(id) && String(parts[id] || '').trim()) : [];
+    const inBands = Object.assign({}, parts); lead.forEach((id) => { inBands[id] = ''; });
     const bands = BANDS.map(([b, name]) => {
-      const cells = bandCells(b, parts);
+      const cells = bandCells(b, inBands);
       return cells ? '<section class="band" data-jump="' + name + '" aria-labelledby="band-' + b + '"><div class="band-h"><h2 id="band-' + b + '">' + name + '</h2>' + (meta[b] ? '<span class="band-meta">' + meta[b] + '</span>' : '') + '</div><div class="grid band-g">' + cells + '</div></section>' : '';
     }).join('');
-    return html`${welcome(M)}${review}${isShown('summary') ? summary(M) : ''}${finalOn(M) ? finalCard(M) : ''}${raw(bands)}
+    const sum = isShown('summary') ? summary(M, lead.length > 0) : '', [cd, tiles] = Array.isArray(sum) ? sum : [sum, ''];
+    const first = lead.length ? '<div class="dash-lead">' + lead.map((id) => String(parts[id])).join('') + '</div>' : '';
+    return html`${welcome(M)}${review}${cd}${raw(first)}${tiles}${finalOn(M) ? finalCard(M) : ''}${raw(bands)}
       <div class="dash-foot"><button type="button" class="btn ghost sm" data-act="dash-customise">${icon('grid')}Customise the dashboard</button></div>`;
   },
   after(page, M, q, enter) {
@@ -460,3 +475,4 @@ export default {
     }
   }
 };
+export default view;

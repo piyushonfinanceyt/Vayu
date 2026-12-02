@@ -310,11 +310,11 @@ function render() {
   } else if (mine) el.focus({ preventScroll: true });
   // a number that just changed (push-ups, hours) gives a small bounce
   const was = popped; popped = {};
-  el.querySelectorAll('[data-pop]').forEach((n) => { const k = n.dataset.pop; popped[k] = n.dataset.v; if (was && was[k] != null && was[k] !== n.dataset.v) n.classList.add('pop'); });
+  el.querySelectorAll('[data-pop]').forEach((n) => { const k = n.dataset.pop; popped[k] = n.dataset.v; if (was && was[k] != null && was[k] !== n.dataset.v) n.classList.add('hy-bump'); });
   // today's hours went up (a session ended): they land once the completion screen is out of the way
   if (was && was.hrs != null && +popped.hrs > +was.hrs) {
     landQ = { from: landQ ? landQ.from : +was.hrs, to: +popped.hrs, at: chipAt || (landQ && landQ.at), txt: chipTxt || (landQ && landQ.txt) };
-    const n = el.querySelector('[data-pop="hrs"]'); if (n) { n.classList.remove('pop'); n.textContent = fmt1(landQ.from); }
+    const n = el.querySelector('[data-pop="hrs"]'); if (n) { n.classList.remove('hy-bump'); n.textContent = fmt1(landQ.from); }
   }
   if (windAt && Date.now() - windAt < 750) windDigits();
   tryLand();
@@ -386,10 +386,10 @@ function countUp(n, a, b) {
     if (!n.isConnected) return;
     const k = Math.min(1, (Date.now() - t0) / D);
     n.textContent = fmt1(a + (b - a) * (1 - Math.pow(1 - k, 3)));
-    if (k < 1) requestAnimationFrame(step); else { n.classList.remove('pop'); void n.offsetWidth; n.classList.add('pop'); }
+    if (k < 1) requestAnimationFrame(step); else { n.classList.remove('hy-bump'); void n.offsetWidth; n.classList.add('hy-bump'); }
   };
   requestAnimationFrame(step);
-  setTimeout(() => { if (n.isConnected && n.textContent !== fmt1(b)) { n.textContent = fmt1(b); n.classList.add('pop'); } }, D + 80);
+  setTimeout(() => { if (n.isConnected && n.textContent !== fmt1(b)) { n.textContent = fmt1(b); n.classList.add('hy-bump'); } }, D + 80);
 }
 function landBlocks(bar, a, b, delay) {
   let k = 0;

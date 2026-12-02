@@ -158,6 +158,8 @@ function buildCap() {
     ({ back, skip, pause: () => (paused ? resume() : pause()) })[b.dataset.vc]();
   });
   document.body.append(cap);
+  // keep --vc-h true whenever the caption changes size (a new line, a narrower window, Hyper study docking it)
+  if ('ResizeObserver' in window) new ResizeObserver(() => { if (!cap.hidden) document.body.style.setProperty('--vc-h', cap.offsetHeight + 'px'); }).observe(cap);
 }
 // the line being said; with `at`, the words said so far in ink, the word being said marked, the rest lighter
 function words(text, at, len) {

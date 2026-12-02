@@ -67,7 +67,7 @@ function body() {
     return '<li class="' + (on ? '' : 'off') + '"><button type="button" class="dz-tog" role="switch" aria-checked="' + on + '" data-dz="toggle" data-id="' + c.id + '"><span class="sw" aria-hidden="true"></span><span class="li-main"><b>' + esc(c.name) + '</b>' + (c.note ? '<small>' + esc(c.note) + '</small>' : '') + '</span></button>' + mv + '</li>';
   };
   const top = DASH.filter((c) => c.band === 'top');
-  return '<p class="muted small" style="margin-bottom:6px">Switch off the cards you don’t use and move the rest into the order you want. Saved on this device.</p>' +
+  return '<p class="muted small" style="margin-bottom:6px">Switch off the cards you don’t use and move the rest into the order you want. Saved on this device. On a phone, What now? and Today’s study sit right under the countdown.</p>' +
     '<ul class="dz-list">' + top.map((c, i) => row(c, top, i)).join('') + '</ul>' +
     BANDS.map(([b, name]) => { const list = bandCards(b).map((id) => BY[id]); return '<h3 class="dz-h">' + esc(name) + '</h3><ul class="dz-list">' + list.map((c, i) => row(c, list, i)).join('') + '</ul>'; }).join('');
 }

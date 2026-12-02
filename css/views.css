@@ -99,6 +99,11 @@
 .tone svg.ic { width: 14px; height: 14px; }
 .tone.good { color: var(--good); } .tone.warn { color: var(--warn); } .tone.bad { color: var(--bad); }
 @media (max-width: 1100px) { .dsum { grid-template-columns: repeat(3, minmax(0, 1fr)); } .dsum .ds-cd { grid-column: 1 / -1; } }
+/* phones (dashboard.js): the countdown on its own, then What now? and Today's study, then the other three numbers */
+.dsum.dsum-cd { grid-template-columns: minmax(0, 1fr); }
+.dash-lead { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+.dash-lead > * { margin: 0 !important; }
+.dash-lead + .dsum { margin-top: 12px; }
 @media (max-width: 767px) {
   .dsum { gap: 8px; }
   .dsum .tile:not(.ds-cd) { padding: 11px 11px 12px; border-radius: 18px; }
@@ -1161,9 +1166,9 @@ body.hyper-on, html:has(> body.hyper-on) { overflow: hidden; }
 .hyper.intro .hy-panel:nth-child(6) { animation-delay: .2s; }
 .hy-ring [data-timer-ring] { transition: stroke-dashoffset 1s linear; }
 @keyframes hy-pop { 0% { transform: scale(1); } 35% { transform: scale(1.16); } 100% { transform: scale(1); } }
-.pop { animation: hy-pop .5s var(--ease); }
+.hy-bump { animation: hy-pop .5s var(--ease); }
 @media (prefers-reduced-motion: reduce) {
-  .hyper, .hy-ring.on svg, .hy-pulse.on, .hyper.intro .hy-top, .hyper.intro .hy-panel, .pop,
+  .hyper, .hy-ring.on svg, .hy-pulse.on, .hyper.intro .hy-top, .hyper.intro .hy-panel, .hy-bump,
   .hyper.intro :is(.hy-strip i, .hy-donut-v, .hy-hours b, .hy-pring-v, .hy-dots i), .hy-dots i.now,
   .hy-ring.hy-wind [data-timer-ring], .hy-ring.hy-wind .hy-knob, .hy-ring.hy-ten .hy-time span { animation: none; }
   .hy-flood, .hy-ghost { display: none; }
