@@ -6,7 +6,7 @@
 .welcome > .ic { width: 22px; height: 22px; color: var(--ink-3); flex: none; }
 
 /* four key numbers */
-.dsum { display: grid; gap: 14px; grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr)); }
+.dsum { display: grid; gap: 14px; grid-template-columns: minmax(0, 1.7fr) repeat(3, minmax(0, 1fr)); }
 .dsum .tile { padding: 15px 17px; gap: 3px; text-decoration: none; color: var(--ink); transition: transform .2s var(--ease), border-color .2s; }
 .dsum a.tile:hover { transform: translateY(-2px); border-color: var(--line-2); }
 .dsum .tile.hero { color: var(--on-hero); }
@@ -15,10 +15,34 @@
 .dsum .tile-foot { padding-top: 7px; }
 .ds-cd-top { justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .ds-cd-main { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; }
-.ds-clock { font-size: 13px; color: var(--on-hero-2); }
-.ds-clock b { font-size: 17px; font-weight: 500; color: var(--on-hero); margin-left: 2px; }
-.ds-cd .jtrack { margin-top: 10px; height: 5px; }
-.ds-cd .tile-foot { justify-content: space-between; }
+/* the runway (dashboard.js): days to the next paper, one cell a day to the last paper, and the plan against your pace.
+   Red and green are mixed towards the hero's ink so they stay readable on a dark hero and a light one. */
+.ds-cd { --rw-bad: color-mix(in srgb, var(--bad-mark) 72%, var(--on-hero)); --rw-good: color-mix(in srgb, var(--good-mark) 72%, var(--on-hero)); }
+.dsum .ds-cd .value { font-size: 38px; line-height: 1.05; }
+.dsum .ds-cd .value small { font-size: 14px; }
+.rw-tally { font-size: 12.5px; color: var(--on-hero-2); white-space: nowrap; }
+.rw-tally b { font-size: 15px; font-weight: 500; color: var(--on-hero); }
+.rw-wrap { margin-top: 4px; }
+.rw-lbls { position: relative; height: 15px; font-size: 11px; line-height: 15px; color: var(--on-hero-2); }
+.rw-lbls.up { margin-bottom: 3px; color: var(--on-hero); }
+.rw-l { position: absolute; top: 0; white-space: nowrap; }
+.rw { display: flex; align-items: flex-end; gap: 2px; height: 26px; margin-bottom: 3px; }
+.rw i { position: relative; flex: 1 1 0; min-width: 2px; height: 12px; border-radius: 2px; background: var(--hero-track); }
+.rw i.off { height: 5px; }
+.rw i.hit { background: var(--on-hero); }
+.rw i.part { background: var(--on-hero-2); }
+.rw i.miss { background: var(--rw-bad); }
+.rw i.now { height: 20px; background: transparent; box-shadow: inset 0 0 0 1.5px var(--on-hero); }
+.rw i.now b { position: absolute; left: 0; right: 0; bottom: 0; border-radius: 0 0 2px 2px; background: var(--on-hero); }
+.rw i.ex { height: 26px; background: var(--on-hero); }
+.rw i.fin::after { content: ''; position: absolute; left: 50%; bottom: -3px; width: 2px; height: 29px; margin-left: -1px; border-radius: 1px; background: var(--on-hero-2); }
+.rw i:hover, .rw i.on { outline: 1.5px solid var(--on-hero); outline-offset: 1px; }
+.anim .rw { animation: wipe-in .9s var(--ease) both; }
+.ds-cd .tile-foot { justify-content: space-between; flex-wrap: wrap; gap: 2px 12px; }
+.ds-cd .tile-foot b { font-weight: 500; color: var(--on-hero); }
+.rw-bad, .rw-good { display: inline-flex; align-items: center; gap: 3px; font-weight: 500; }
+.rw-bad { color: var(--rw-bad); } .rw-good { color: var(--rw-good); }
+.rw-bad svg, .rw-good svg { width: 13px; height: 13px; }
 .ds-bars { margin-top: 6px; }
 /* day turn: the countdown rolls like an odometer, once a day (dashboard.js) */
 .odo { display: inline-flex; line-height: 1.1; }
@@ -36,17 +60,16 @@
 :root[data-palette="hall"] .dsum .ds-cd .value { font-size: 32px; }
 :root[data-palette="hall"] .ds-cd .value small { margin-left: 4px; }
 :root[data-palette="hall"] .ds-cd .lbl { font-family: var(--font-num); font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; }
-:root[data-palette="hall"] .ds-clock b { display: inline-block; margin-left: 3px; padding: 0 .2em; border-radius: 4px; color: var(--flap-ink);
+:root[data-palette="hall"] .ds-cd .value b[data-cd] { display: inline-block; margin-left: 3px; padding: 0 .2em; border-radius: 4px; color: var(--flap-ink);
   background: linear-gradient(var(--flap-bg) calc(50% - .5px), var(--flap-split) calc(50% - .5px) calc(50% + .5px), var(--flap-bg) calc(50% + .5px)); }
 :root[data-palette="hall"] .ds-cd { position: relative; overflow: hidden; }
 :root[data-palette="hall"] .ds-cd::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--flap-ink); transform-origin: left; animation: hall-sweep 60s linear var(--sweep, 0s) infinite; pointer-events: none; }
 :root[data-palette="hall"][data-theme="dark"] .ds-cd::after { background: var(--on-hero); }
 @keyframes hall-sweep { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @media (prefers-reduced-motion: reduce) { :root[data-palette="hall"] .ds-cd::after { display: none; } }
-/* the final month: the countdown counts study hours under a red rule */
+/* the final month: a red rule along the top of the countdown */
 .ds-cd.final { position: relative; overflow: hidden; }
 .ds-cd.final::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--bad-mark); }
-.ds-cd.final .ds-clock .ds-d { font-size: 22px; }
 .final-card { margin-top: 14px; }
 .fm-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr) minmax(0, 1.2fr); gap: 14px 26px; }
 .fm-col { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
@@ -170,10 +193,6 @@
 .nav-add .chip { min-height: 32px; padding: 4px 11px; font-size: 12.5px; cursor: pointer; }
 .nav-add .chip:hover { border-color: var(--ink-3); color: var(--ink); }
 
-.jtrack { position: relative; height: 6px; border-radius: 6px; background: var(--hero-track); margin-top: auto; }
-.jtrack i { position: absolute; inset: 0 auto 0 0; border-radius: 6px; background: var(--on-hero); }
-.jtrack b { position: absolute; top: -4px; bottom: -4px; width: 2px; border-radius: 2px; background: var(--on-hero-2); }
-.anim .jtrack i { animation: grow-x .9s var(--ease) both; transform-origin: left; }
 
 .tt-card .agenda { display: none; }
 .tt-now { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--line); font-size: 13px; }

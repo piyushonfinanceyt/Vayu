@@ -10,7 +10,7 @@ export const BANDS = [['now', 'Now'], ['today', 'Today'], ['progress', 'Progress
 // lg / md: preferred width in columns of 12 on a computer / a tablet (a phone always shows one card per row)
 export const DASH = [
   { id: 'summary', band: 'top', name: 'Four key numbers', note: 'Countdown, R1 chapters, pass outlook and this week' },
-  { id: 'final', band: 'top', name: 'Final month', note: 'From 1 Dec: study hours left on the countdown, then today’s revision, the next full paper and the six exam days' },
+  { id: 'final', band: 'top', name: 'Final month', note: 'From 1 Dec: a red rule on the countdown, then today’s revision, the next full paper and the six exam days' },
   { id: 'whatnow', band: 'now', name: 'What now?', note: 'The best thing to do right now', lg: 4, md: 12 },
   { id: 'next', band: 'now', name: 'Next up', note: 'From today’s timetable', lg: 4, md: 6 },
   { id: 'timetable', band: 'now', name: 'Today’s timetable', lg: 8, md: 12 },
