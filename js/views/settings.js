@@ -1,6 +1,7 @@
 /* Settings: theme (light / dark / system), profile, exam mode, plan dates, phase hours, habit targets, run goal,
    pass / target lines and each paper's checkpoint targets, XP rules and the level curve, timer lengths, life areas,
-   the voice (on / off, which voice, speed, greeting / briefing / praise; this device only),
+   the voice (on / off, which voice, speed, pitch, Full or Short, greeting / briefing / praise / nudges, the mic for
+   Ask Vayu; this device only),
    and "reset all data" behind a confirm step (a restore point is saved first).
    Every field writes a settings override; clear a box to go back to your plan's value. */
 import { html, raw, esc, fmtDS, fmtDY, plural, clamp, isDate, fmtClock, timeToMin } from '../util.js';
@@ -16,6 +17,7 @@ import * as store from '../store.js';
 import * as db from '../db.js';
 import { model as modelOf, AREA_SOURCES } from '../model.js';
 import * as voice from '../voice.js';
+import * as talk from '../talk.js';
 
 let navOnEnter = false, voiceOnEnter = false;
 function field(label, path, type, val, attrs) {
@@ -67,7 +69,7 @@ function voiceCard() {
       <span class="vrow-act"><button type="button" class="btn sm ghost" data-act="voice-listen" data-name="${v.name}" aria-label="Listen to ${nm}">${icon('play')}Listen</button>${inUse ? chip('In use', 'ink') : html`<button type="button" class="btn sm" data-act="voice-use" data-name="${v.name}" aria-label="Use ${nm} from now on">Use</button>`}</span></li>`;
   };
   return card({
-    id: 'voice-card', title: 'Voice', icon: 'volume', sub: 'Greets you, briefs you on the day and cheers what you finish',
+    id: 'voice-card', title: 'Voice', icon: 'volume', sub: 'Greets you, briefs you, answers your questions and cheers what you finish',
     actions: on ? chip('On', 'ink') : chip('Off'),
     body: html`<div class="row wrap">${tog('voice-on', on ? 'Voice on' : 'Turn the voice on', on)}</div>
       <h3 class="sub-h">Her voice</h3>
@@ -76,9 +78,18 @@ function voiceCard() {
       ${here.length ? html`<ul class="list vlist">${here.map(row)}</ul>` : html`<p class="small">No voices are installed on this device, so she uses your browser’s own voice.</p>`}
       ${net.length ? html`<details class="grp vmore" data-key="voice-online" ${raw(isOpen('voice-online') || (cur && !voice.isLocal(cur)) ? 'open' : '')}><summary><b>Online voices · ${net.length}</b><span class="muted small">More natural · the browser sends what she says to its speech service</span></summary><div class="grp-body"><ul class="list vlist">${net.map(row)}</ul></div></details>`
         : html`<p class="small muted vlist-none">This browser has no online voices. Microsoft Edge has the most natural ones (Neerja, Aria, Jenny, Sonia…), and Chrome has Google’s.</p>`}
-      <div class="field" style="margin-top:16px"><span>Speed</span>${seg('voice-rate', [['0.9', 'Slower'], ['1', 'Normal'], ['1.12', 'Faster']], String(voice.rate()), { label: 'Speed' })}</div>
-      <div class="field" style="margin-top:14px"><span>What she does</span><div class="row wrap">${tog('voice-greet', 'Greets you', voice.opt('Greet'))}${tog('voice-brief', 'Daily briefing', voice.opt('Brief'))}${tog('voice-praise', 'Praise and reactions', voice.opt('Praise'))}</div></div>
+      <div class="vset">
+        <div class="field"><span>Speed</span>${seg('voice-rate', [['0.9', 'Slower'], ['1', 'Normal'], ['1.12', 'Faster']], String(voice.rate()), { label: 'Speed' })}</div>
+        <div class="field"><span>Pitch</span>${seg('voice-pitch', [['0.9', 'Lower'], ['1', 'Normal'], ['1.12', 'Higher']], String(voice.pitch()), { label: 'Pitch' })}</div>
+        <div class="field"><span>How much she says</span>${seg('voice-style', [['full', 'Full'], ['short', 'Short']], voice.short() ? 'short' : 'full', { label: 'How much she says' })}</div>
+      </div>
+      <div class="field" style="margin-top:14px"><span>What she does</span><div class="row wrap">${tog('voice-greet', 'Greets you', voice.opt('Greet'))}${tog('voice-brief', 'Daily briefing', voice.opt('Brief'))}${tog('voice-praise', 'Praise and reactions', voice.opt('Praise'))}${tog('voice-nudge', 'Nudges', voice.nudges())}</div></div>
       <div class="row wrap" style="margin-top:14px"><button type="button" class="btn sm" data-act="brief" aria-keyshortcuts="V">${icon('calcheck')}Brief me now<span class="kbd kbd-hint" aria-hidden="true">V</span></button></div>
+      <h3 class="sub-h">Talk to her</h3>
+      <p class="small muted">Ask Vayu answers out loud: what to do now, how today is going, days left, what’s overdue, revision, your next mock, the pass forecast. Tell her to start a session, take a break, or quiz you on today’s flashcards and mistakes.</p>
+      <div class="row wrap" style="margin-top:10px"><button type="button" class="btn sm primary" data-act="ask" aria-keyshortcuts="A">${icon('message')}Ask Vayu<span class="kbd kbd-hint" aria-hidden="true">A</span></button><button type="button" class="btn sm" data-act="quiz-aloud">${icon('sparkles')}Quiz me out loud</button>${talk.canHear() ? tog('voice-mic', talk.micOn() ? 'Mic on' : 'Turn the mic on', talk.micOn()) : ''}</div>
+      <p class="hint">${talk.canHear() ? 'The mic lets you talk instead of typing, and makes the quiz hands-free. Your browser turns what you say into text with its own speech service (Google’s in Chrome, Microsoft’s in Edge), so those words leave this device while she’s listening. Typing and the buttons stay on the device. Off until you turn it on.' : 'This browser can’t listen, so type or tap instead. Chrome, Edge and Safari can.'}</p>
+      <p class="hint"><b>Nudges</b> come 5 minutes before each block of the day, at 10 PM if the day isn’t logged, 5 minutes before a timer session ends (deep focus stays quiet) and when a break is over. Only while the app is open, once each. <b>Short</b> keeps her to one line per reaction and a quick briefing.</p>
       <p class="hint"><b>More voices.</b> On Windows: Settings → Time &amp; language → Speech → Add voices. English (United Kingdom) adds Hazel and Susan, English (Australia) Catherine, English (Canada) Linda. On Android: Settings → Text-to-speech → Speech Services by Google → Install voice data → English (India), which has several women’s voices. Reopen the app afterwards and they appear here.</p>
       <p class="hint">The briefing plays the first time you open the app each day, and the greeting at most every 3 hours after that. Browsers only let a page speak after you tap it, so she starts on your first tap. Voices on this device keep everything here. Saved on this device.</p>`
   });
@@ -158,7 +169,12 @@ export default {
     navOnEnter = voiceOnEnter = false;
     const c = to && document.getElementById(to); if (c) setTimeout(() => c.scrollIntoView({ block: 'start' }), 60);
   },
-  segs: { theme: (v) => setTheme(v), 'voice-rate': (v) => { voice.set('voiceRate', +v || 1); voice.say('This is my ' + (+v < 1 ? 'slower' : +v > 1 ? 'faster' : 'normal') + ' speed.', 'greet'); } },
+  segs: {
+    theme: (v) => setTheme(v),
+    'voice-rate': (v) => { voice.set('voiceRate', +v || 1); voice.say('This is my ' + (+v < 1 ? 'slower' : +v > 1 ? 'faster' : 'normal') + ' speed.', 'greet'); },
+    'voice-pitch': (v) => { voice.set('voicePitch', +v || 1); voice.say('This is how I sound ' + (+v < 1 ? 'a little lower' : +v > 1 ? 'a little higher' : 'normally') + '.', 'greet'); },
+    'voice-style': (v) => { voice.set('voiceStyle', v === 'short' ? 'short' : 'full'); voice.say(v === 'short' ? 'Short and sweet from now on.' : 'Okay, I’ll tell you everything.', 'greet'); }
+  },
   changes: {
     'nav-bar': (el) => {
       const b = navBar(), i = +el.dataset.i, v = el.value, j = b.indexOf(v);
@@ -194,6 +210,8 @@ export default {
     'voice-greet': () => voice.set('voiceGreet', !voice.opt('Greet')),
     'voice-brief': () => voice.set('voiceBrief', !voice.opt('Brief')),
     'voice-praise': () => voice.set('voicePraise', !voice.opt('Praise')),
+    'voice-nudge': () => voice.set('voiceNudge', !voice.nudges()),
+    'voice-mic': () => { talk.setMic(!talk.micOn()); toast(talk.micOn() ? 'Mic on · tap the mic in Ask Vayu to talk' : 'Mic off · type or tap instead', { icon: 'mic', ms: 2200 }); renderSoon(); },
     'voice-listen': (el) => voice.preview(el.dataset.name),
     'voice-use': (el) => {
       const name = el.dataset.name, v = voice.allVoices().find((x) => x.name === name);

@@ -154,7 +154,8 @@ export function quickMenu(anchor, acts) {
     { label: 'Log a lost mark', hint: 'Error Book', icon: 'alert', fn: acts.mistake },
     { label: 'Make a flashcard', hint: 'Revision', icon: 'bookmark', fn: acts.card },
     acts.hyper ? { label: 'Hyper study mode', hint: 'Timer, subjects, today, days left', icon: 'maximize', kbd: 'H', fn: acts.hyper } : null,
-    acts.brief ? { label: 'Brief me', hint: 'Today, read out loud', icon: 'volume', kbd: 'V', fn: acts.brief } : null
+    acts.brief ? { label: 'Brief me', hint: 'Today, read out loud', icon: 'volume', kbd: 'V', fn: acts.brief } : null,
+    acts.ask ? { label: 'Ask Vayu', hint: 'Ask, quiz me, start a session', icon: 'message', kbd: 'A', fn: acts.ask } : null
   ].filter(Boolean), { cls: 'quick-pop', align: 'end' });
 }
 export function moreSheet(actions) {
@@ -199,7 +200,7 @@ export function shortcutsHelp() {
   const row = (k, t) => '<li class="between" style="padding:8px 0;border-top:1px solid var(--line)"><span>' + esc(t) + '</span><span class="row" style="gap:4px">' + k.map((x) => '<span class="kbd">' + esc(x) + '</span>').join('') + '</span></li>';
   modal({ title: 'Keyboard shortcuts', body: raw('<ul>' + [
     [['Ctrl', 'K'], 'Search and commands'], [['/'], 'Search'], [['L'], 'Quick log for today'], [['T'], 'Switch light / dark theme'],
-    [['H'], 'Hyper study mode (P works too; again or Esc to leave)'], [['Space'], 'Start or pause the timer in Hyper study'], [['F'], 'Full screen in Hyper study'], [['B'], '5-minute break in Hyper study'],[['V'], 'Brief me about today (again to stop)'],
+    [['H'], 'Hyper study mode (P works too; again or Esc to leave)'], [['Space'], 'Start or pause the timer in Hyper study'], [['F'], 'Full screen in Hyper study'], [['B'], '5-minute break in Hyper study'],[['V'], 'Brief me about today (again to stop)'], [['A'], 'Ask Vayu: ask, quiz me, start a session'],
     [['G', 'D'], 'Go to Dashboard'], [['G', 'P'], 'Go to Study Plan'], [['G', 'L'], 'Go to Daily Log'], [['G', 'M'], 'Go to Mock Tests'], [['G', 'S'], 'Go to Subjects'],
     [['['], 'Previous day (Plan, Log)'], [[']'], 'Next day (Plan, Log)'], [['←', '→'], 'Step through chart points'], [['Esc'], 'Close'], [['?'], 'This list']
   ].map((x) => row(x[0], x[1])).join('') + '</ul>') });

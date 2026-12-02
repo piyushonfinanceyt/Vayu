@@ -26,6 +26,7 @@ import { contentOn } from './content.js';
 import { whatNow, revisionItem } from './whatnow.js';
 import * as widgets from './widgets.js';
 import * as voice from './voice.js';
+import { openTalk } from './talk.js';
 import * as hyper from './hyper.js';
 import * as feel from './feel.js';
 import * as wins from './wins.js';
@@ -51,6 +52,8 @@ const toggleVoice = () => {
 const commands = () => [
   { label: 'What now?', hint: 'The best thing to do right now', icon: 'zap', fn: () => runNow(whatNow(model(), nowMin()).top) },
   { label: 'Brief me about today', hint: 'Voice · today’s goal, blocks and what’s next · V', icon: 'volume', fn: briefMe },
+  { label: 'Ask Vayu', hint: 'Voice · ask about your day, start a session, or talk to her · A', icon: 'message', fn: () => openTalk() },
+  { label: 'Quiz me out loud', hint: 'Voice · flashcards and mistakes due today, read aloud', icon: 'sparkles', fn: () => openTalk({ quiz: true }) },
   { label: hyper.isOpen() ? 'Leave Hyper study' : 'Hyper study mode', hint: 'Full screen · timer, subjects, today’s goal, days left · H', icon: 'maximize', fn: toggleHyper },
   voice.supported() ? { label: voice.on() ? 'Turn the voice off' : 'Turn the voice on', hint: 'Greeting, praise and the daily briefing on this device', icon: voice.on() ? 'volumeX' : 'volume', fn: toggleVoice } : null,
   { label: 'Fill in tonight’s 10 PM log', hint: 'Quick log · L', icon: 'logbook', fn: () => openQuickLog() },
@@ -80,6 +83,8 @@ export const GLOBAL = {
   notifications: (el) => notifications(el, model()),
   profile: (el) => profileMenu(el, model(), { shortcuts: shortcutsHelp, theme: toggleTheme, install: pwa.state.installEvent ? () => pwa.install() : null, voice: voice.supported() ? { on: voice.on(), fn: toggleVoice } : null }),
   brief: briefMe,
+  ask: () => openTalk(),
+  'quiz-aloud': () => openTalk({ quiz: true }),
   hyper: toggleHyper,
   'voice-toggle': toggleVoice,
   'go-errors': () => go('#/errors'),
@@ -106,7 +111,8 @@ const QUICK = {
   mistake: () => go('#/errors?add=1'),
   card: () => openCardForm(null, {}),
   hyper: toggleHyper,
-  brief: briefMe
+  brief: briefMe,
+  ask: () => openTalk()
 };
 let holdT = 0, held = false, holdAt = null;
 const openQuick = (b) => { held = true; clearTimeout(holdT); try { if (navigator.vibrate) navigator.vibrate(10); } catch (x) { /* no vibration */ } quickMenu(b, QUICK); };
@@ -204,6 +210,7 @@ document.addEventListener('keydown', (e) => {
   else if (k === 't') { e.preventDefault(); toggleTheme(); }
   else if (k === 'h' || k === 'p') { e.preventDefault(); toggleHyper(); }   // Hyper study mode (H, or P as before), again to leave
   else if (k === 'v') { e.preventDefault(); if (voice.speaking()) voice.stop(); else briefMe(); }   // Brief me, again to stop
+  else if (k === 'a') { e.preventDefault(); openTalk(); }   // Ask Vayu
   else if (e.key === '?') { e.preventDefault(); shortcutsHelp(); }
   else if (e.key === '[' || e.key === ']') { if (feel.step(e.key === ']' ? 1 : -1)) e.preventDefault(); }
 });

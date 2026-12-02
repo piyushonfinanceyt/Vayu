@@ -1169,3 +1169,5 @@ body.hyper-on, html:has(> body.hyper-on) { overflow: hidden; }
   .hy-flood, .hy-ghost { display: none; }
   .hy-ring [data-timer-ring], .hy-ring [data-timer-knob], .hy-prog b { transition: none; }
 }
+/* Settings → Voice: speed, pitch, how much she says */
+.vset { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px 18px; margin-top: 16px; }
