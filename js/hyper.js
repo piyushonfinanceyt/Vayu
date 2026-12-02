@@ -131,8 +131,7 @@ function subjectsPanel(M, P) {
     const say = w.code + ' ' + w.short + ': ' + w.done + ' of ' + w.chapters + ' R1 chapters done' + (w.overdue ? ', ' + w.overdue + ' overdue' : '') + ', ' + (fm ? fmtMins(fm) : 'no') + ' focus this week';
     return html`<button type="button" class="hy-paper${w.overdue ? ' late' : ''}" id="${'hy-p-' + w.paper}" data-hy="paper" data-k="${w.key}" aria-pressed="${String(sel)}" aria-label="${say}" title="${say}">
       ${donut(w.pct, w.c)}
-      <span class="hy-paper-t"><span class="hy-paper-h"><b>${w.code}</b>${w.short}</span>
-      <span class="hy-paper-f" aria-hidden="true"><span>${w.done}/${w.chapters}</span><span>${icon('clock')}${fm ? fmtMins(fm) : '0m'}</span></span></span>${w.overdue ? html`<span class="hy-late" aria-hidden="true">${w.overdue}</span>` : ''}</button>`;
+      <span class="hy-paper-h"><b>${w.code}</b><span>${w.short}</span></span>${w.overdue ? html`<span class="hy-late" aria-hidden="true"></span>` : ''}</button>`;
   };
   // tap a chapter's name to make it the next session; ▶ starts a session on it straight away
   const row = (c) => {
@@ -147,7 +146,7 @@ function subjectsPanel(M, P) {
   return html`<section class="hy-panel hy-subj" aria-labelledby="hy-h-subj">
     <div class="hy-ph"><h2 id="hy-h-subj">${icon('book')}Subjects</h2><button type="button" class="tog hy-gen" id="hy-gen" data-hy="general" aria-pressed="${String(P.kind === 'general')}">General study</button></div>
     <div class="hy-papers" role="group" aria-label="Papers">${M.worlds.map(paper)}</div>
-    <div class="hy-sub-h"><span class="lbl">${w0.code} ${w0.short} · chapters</span><span class="lbl">R1 ${w0.done} / ${w0.chapters}</span></div>
+    <div class="hy-sub-h"><b>${w0.code} ${w0.short}</b><span>${w0.done} of ${w0.chapters} done${w0.overdue ? html` · <em>${w0.overdue} overdue</em>` : ''}${wk[w0.key] ? ' · ' + fmtMins(wk[w0.key]) + ' this week' : ''}</span></div>
     <div class="hy-scroll" data-scroll="subj">${list.length ? html`<ul class="hy-list">${list.map(row)}</ul>` : html`<p class="hy-empty">${icon('checkCircle')}Every ${w0.short} chapter is done.</p>`}</div>
   </section>`;
 }
@@ -248,7 +247,7 @@ function journeyDots(M) {
     dots.push(html`<i class="${(i < cur ? 'gone' : i === cur ? 'now' : '') + (kind ? ' ' + kind : '')}" style="${'--i:' + i + (w ? ';--c:' + w.c : '')}" title="${'Day ' + (i + 1) + ' · ' + fmtDS(addDays(J.start, i)) + (what ? ' · ' + what : '')}"></i>`);
   }
   const say = (J.num ? 'Day ' + J.num + ' of ' + n : M.t < J.start ? 'The journey starts ' + fmtDS(J.start) : 'Journey complete') + '; R1 deadline on day ' + (r1 + 1) + ', finish line on day ' + (fin + 1);
-  return html`<div class="hy-dots" style="${'--n:' + Math.ceil(n / 2)}" role="img" aria-label="${say}">${dots}</div>`;
+  return html`<div class="hy-dots" style="${'--n:' + Math.ceil(n / 2) + ';--all:' + n}" role="img" aria-label="${say}">${dots}</div>`;
 }
 function countdownPanel(M) {
   const at = M.examAt, s = Math.floor(Math.max(0, at - now()) / 1000), J = M.journey, st = M.st, syl = diff(M.t, st.syllabusDeadline), fl = board.boardOn();
@@ -276,7 +275,7 @@ function screen() {
   // while a session is on, a hairline along the bottom of the top bar fills up with it (timer.js moves it each second)
   const lc = on && !timer.MODES[s.mode].focus ? 'var(--good-mark)' : on && s.deep ? label(M, s.focus).c : 'var(--ink)', bar = on ? html`<span class="hy-prog${run ? '' : ' paused'}" aria-hidden="true"><b data-timer-bar style="${'transform:scaleX(' + (1 - timer.remaining() / s.dur).toFixed(4) + ');--c:' + (lc.indexOf('--ink') >= 0 ? 'var(--ink)' : lc)}"></b></span>` : '';
   return html`<header class="hy-top${on ? ' live' : ''}">${bar}
-      <span class="hy-tag"><i class="hy-pulse${run ? ' on' : ''}" aria-hidden="true"></i>Hyper<span class="hy-tw"> study</span></span>
+      <span class="hy-tag"><i class="hy-pulse${run ? ' on' : ''}" aria-hidden="true"></i><span>Hyper<span class="hy-tw"> study</span></span></span>
       <span class="hy-now"><span class="hy-date">${fmtD(M.t)} · </span><span data-hy-clock>${fmtClock(nowMin())}</span>${M.todayDay ? html`<span class="hy-blk"> · ${nowLine(B)}</span>` : ''}</span>
       <span class="grow"></span>
       ${on ? html`<button type="button" class="hy-mini" id="hy-mini" data-hy="toggle" aria-label="${(run ? 'Pause' : 'Resume') + ' the timer, ' + curName}" title="${run ? 'Pause' : 'Resume'}"><span data-timer-text>${mmss(timer.remaining())}</span>${icon(run ? 'pause' : 'play')}</button>` : ''}

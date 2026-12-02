@@ -875,7 +875,7 @@ body.hyper-on, html:has(> body.hyper-on) { overflow: hidden; }
 .hy-prog { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--line); pointer-events: none; }
 .hy-prog b { display: block; height: 100%; background: var(--c, var(--ink)); transform-origin: left; transition: transform 1s linear; }
 .hy-prog.paused b { opacity: .45; }
-.hy-tag { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 600; letter-spacing: .2em; text-transform: uppercase; white-space: nowrap; }
+.hy-tag { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; }
 .hy-pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-4); flex: none; }
 .hy-pulse.on { background: var(--good-mark); animation: pulse 1.6s ease-in-out infinite; }
 .hy-now { min-width: 0; color: var(--ink-2); font-size: 13px; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -885,8 +885,8 @@ body.hyper-on, html:has(> body.hyper-on) { overflow: hidden; }
 .hy-grid { flex: 1 0 auto; display: grid; gap: 14px; padding: 2px 20px calc(20px + env(safe-area-inset-bottom)); grid-template-columns: minmax(0, 1fr); }
 .hy-panel { min-width: 0; display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: var(--r-card); background: var(--surface); border: 1px solid var(--line); box-shadow: var(--shadow); }
 .hy-ph { display: flex; align-items: center; justify-content: space-between; gap: 6px 10px; flex-wrap: wrap; min-height: 28px; }
-.hy-ph h2 { display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: 12px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-2); }
-.hy-ph h2 svg { width: 16px; height: 16px; color: var(--ink-3); }
+.hy-ph h2 { margin: 0; font-size: 15px; font-weight: 500; letter-spacing: -.005em; color: var(--ink); }
+.hy-ph h2 svg { display: none; }   /* the words are enough: six icons in six headings was noise */
 .hy-scroll { min-height: 0; max-height: 360px; overflow-y: auto; margin: 0 -6px; padding: 0 6px; }
 .hy-list { list-style: none; margin: 0; padding: 0; }
 .hy-list .check { align-items: center; gap: 10px; padding: 8px 0; }
@@ -897,13 +897,15 @@ body.hyper-on, html:has(> body.hyper-on) { overflow: hidden; }
 
 /* 1. timer */
 .hy-timer { background: var(--hero); color: var(--on-hero); border-color: transparent; }
-.hy-timer .hy-ph h2, .hy-timer .hy-ph h2 svg, .hy-state, .hy-sess { color: var(--on-hero-2); }
+/* in the dark themes the hero colour is light, and a screen-high light card glares at night: the timer stays dark */
+:root[data-theme="dark"] .hy-timer { --hero: var(--surface); --on-hero: var(--ink); --on-hero-2: var(--ink-2); --hero-track: var(--track); border-color: var(--line-2); }
+.hy-timer .hy-ph h2, .hy-state, .hy-sess { color: var(--on-hero-2); }
 .hy-state { font-size: 12px; }
 .hy-tbody { flex: 1 1 auto; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; min-height: 0; }
 .hy-what { display: grid; gap: 2px; max-width: 100%; }
-.hy-what b { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 20px; font-weight: 500; letter-spacing: -.01em; }
-.hy-what span { color: var(--on-hero-2); font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hy-ring { position: relative; width: min(64vw, 260px); aspect-ratio: 1; flex: none; }
+.hy-what b { display: inline-flex; align-items: center; justify-content: center; gap: 10px; font-size: clamp(22px, 2.2vw, 28px); font-weight: 500; letter-spacing: -.015em; line-height: 1.15; }
+.hy-what span { color: var(--on-hero-2); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hy-ring { position: relative; width: min(70vw, 280px); aspect-ratio: 1; flex: none; container-type: inline-size; }
 .hy-ring svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .hy-ring.on svg { animation: fx-breathe 8s ease-in-out infinite; }
 /* the watch face: sixty minute ticks, every fifth longer; the ones still lit are the minutes left */
@@ -927,7 +929,7 @@ body.hyper-on, html:has(> body.hyper-on) { overflow: hidden; }
 .hy-ring.hy-last .hy-tk { stroke-width: 10px; }
 .hy-ring.hy-last .hy-tk.dim { opacity: .12; }
 .hy-ring.hy-last .hy-tk.lit { opacity: 1; }
-.hy-ring.hy-last .hy-time small { color: var(--on-hero); letter-spacing: .16em; text-transform: uppercase; font-size: 11px; }
+.hy-ring.hy-last .hy-time small { color: var(--on-hero); font-weight: 600; }
 .hy-ring.hy-ten .hy-time span { animation: hy-beat 1s ease-out infinite; }
 @keyframes hy-beat { 0% { transform: scale(1.07); } 45%, 100% { transform: scale(1); } }
 /* … and at zero the paper's colour floods the card, then the completion screen comes up */
@@ -935,7 +937,7 @@ body.hyper-on, html:has(> body.hyper-on) { overflow: hidden; }
 .hy-flood i { position: absolute; border-radius: 50%; background: var(--c); animation: hy-flood 1.25s cubic-bezier(.2, .7, .2, 1) forwards; }
 @keyframes hy-flood { 0% { transform: scale(.12); opacity: 1; } 40% { transform: scale(1); opacity: .95; } 100% { transform: scale(3.2); opacity: 0; } }
 .hy-time { position: absolute; inset: 0; display: grid; place-content: center; gap: 4px; }
-.hy-time span { font-size: clamp(46px, 13vw, 66px); font-weight: 500; letter-spacing: -.035em; line-height: 1; font-variant-numeric: tabular-nums; }
+.hy-time span { font-size: clamp(44px, 13vw, 66px); font-size: 23cqi; font-weight: 400; letter-spacing: -.03em; line-height: 1; font-variant-numeric: tabular-nums; }   /* sized to the dial, so it never touches it */
 .hy-time small { color: var(--on-hero-2); font-size: 12.5px; }
 .hy-ctl { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
 .hy-timer .btn { background: rgba(127, 127, 127, .18); color: var(--on-hero); border-color: transparent; }
@@ -952,29 +954,30 @@ body.hyper-on, html:has(> body.hyper-on) { overflow: hidden; }
 .hy-strip i { flex: 1 1 0; min-width: 4px; border-radius: 3px; background: var(--c); }
 .hyper.intro .hy-strip i { animation: hy-grow .6s var(--ease) .25s both; transform-origin: left; }
 .hy-next { margin: 0; max-width: 100%; font-size: 12.5px; color: var(--on-hero); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.hy-next span { color: var(--on-hero-2); text-transform: uppercase; letter-spacing: .14em; font-size: 11px; margin-right: 4px; }
+.hy-next span { color: var(--on-hero-2); margin-right: 4px; }
 .hy-sess .kbd { height: 18px; min-width: 0; padding: 0 5px; font-size: 10.5px; background: transparent; color: inherit; border-color: currentColor; }
 
 /* 2. subjects */
 .hy-gen { min-height: 32px; padding: 4px 12px; font-size: 12.5px; }
-.hy-papers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.hy-paper { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 10px; min-width: 0; text-align: left; padding: 9px 10px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface); color: var(--ink); font: inherit; cursor: pointer; transition: border-color .2s, box-shadow .2s; }
+/* the six papers as small tiles (ring, code, name), so the chapter list below gets the room */
+.hy-papers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.hy-paper { position: relative; display: flex; align-items: center; gap: 6px; min-width: 0; text-align: left; padding: 7px 4px 7px 6px; border-radius: 12px; border: 1px solid transparent; background: var(--soft); color: var(--ink); font: inherit; cursor: pointer; transition: border-color .2s, background .2s; }
 /* R1 chapters done, as a ring in the paper's colour */
-.hy-donut { display: block; width: 38px; height: 38px; flex: none; }
-.hy-donut text { fill: var(--ink-2); font-size: 10.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.hy-donut { display: block; width: 28px; height: 28px; flex: none; }
+.hy-donut text { fill: var(--ink-2); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .hy-paper[aria-pressed="true"] .hy-donut text { fill: var(--ink); }
-.hy-paper-t { display: grid; gap: 3px; min-width: 0; }
 .hyper.intro .hy-donut-v { animation: draw .9s var(--ease) .2s both; }
-.hy-paper:hover { border-color: var(--ink-3); }
-.hy-paper[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
-.hy-paper-h { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 13.5px; white-space: nowrap; overflow: hidden; }
-.hy-paper-h b { font-weight: 600; }
-.hy-paper { position: relative; }
-.hy-late { position: absolute; top: -7px; right: -5px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--bad-bg); color: var(--bad); box-shadow: 0 0 0 2px var(--surface); font-size: 11px; font-weight: 600; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; }
-.hy-paper-f { display: flex; justify-content: space-between; gap: 6px; color: var(--ink-3); font-size: 11.5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.hy-paper-f span { display: inline-flex; align-items: center; gap: 3px; }
-.hy-paper-f svg { width: 12px; height: 12px; }
-.hy-sub-h { display: flex; justify-content: space-between; gap: 10px; border-top: 1px solid var(--line); padding-top: 12px; }
+.hy-paper:hover { border-color: var(--line-2); }
+.hy-paper[aria-pressed="true"] { border-color: var(--ink); background: var(--surface); box-shadow: inset 0 0 0 1px var(--ink); }
+.hy-paper-h { display: grid; min-width: 0; line-height: 1.2; }
+.hy-paper-h b { font-size: 12.5px; font-weight: 600; }
+.hy-paper-h span { font-size: 11px; color: var(--ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -.01em; }
+.hy-paper[aria-pressed="true"] .hy-paper-h span { color: var(--ink-2); }
+.hy-late { position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--bad-mark); }   /* has overdue chapters; the count is under the tiles */
+.hy-sub-h { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 10px; flex-wrap: wrap; padding-top: 4px; }
+.hy-sub-h b { font-size: 14px; font-weight: 500; }
+.hy-sub-h span { font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.hy-sub-h em { font-style: normal; color: var(--bad); }
 /* a chapter: tap the name to make it next, ▶ to start on it now */
 .hy-pick { text-align: left; border-radius: 6px; padding: 2px 0; }
 .hy-pick:hover b { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-2); }
@@ -1092,15 +1095,26 @@ body.hyper-on, html:has(> body.hyper-on) { overflow: hidden; }
   .hy-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "timer subj" "goal goal" "run push" "cd cd"; }
   .hy-grid.no-run { grid-template-areas: "timer subj" "goal goal" "push cd"; }
 }
-/* computers: the timer down the left, subjects in the middle, today and the countdown on the right */
+/* computers: the timer is the screen, full height on the left; subjects and today beside it, the run and push-ups
+   under them, and the days left as a strip along the bottom */
 @media (min-width: 1080px) {
-  .hy-grid { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto;
-    grid-template-areas: "timer subj goal" "cd run push"; }
-  .hy-grid.no-run { grid-template-areas: "timer subj goal" "cd subj push"; }
+  .hy-grid { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto auto;
+    grid-template-areas: "timer subj goal" "timer run push" "cd cd cd"; }
+  .hy-grid.no-run { grid-template-areas: "timer subj goal" "timer subj push" "cd cd cd"; }
   .hy-panel { padding: 16px 18px; gap: 10px; }
-  .hy-cd-d { font-size: 68px; }
-  .hy-ring { width: min(300px, 100%); }
+  .hy-timer { padding: 18px 24px 20px; }
+  .hy-ring { width: min(380px, 100%); }
   .hy-run-w { -webkit-line-clamp: 2; line-clamp: 2; }
+  /* days left: number and clock on the left, one dot a day in a single row across */
+  .hy-cd { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "main dots dots" "head key foot"; align-items: center; gap: 6px 24px; padding: 14px 20px; }
+  .hy-cd .hy-ph { grid-area: head; min-height: 0; justify-content: flex-start; gap: 6px; }
+  .hy-cd .hy-ph h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .hy-cd .hy-cd-main { grid-area: main; flex-wrap: nowrap; }
+  .hy-cd .hy-cd-d { font-size: 48px; }
+  .hy-cd .hy-cd-hms { margin-left: 10px; }
+  .hy-cd .hy-dots { grid-area: dots; grid-template-columns: repeat(var(--all), minmax(0, 1fr)); gap: 3px 2px; }
+  .hy-cd .hy-dots-k { grid-area: key; }
+  .hy-cd .hy-cd-f { grid-area: foot; justify-content: flex-end; }
 }
 /* … and when the window is tall enough, it fits on one screen: the lists scroll inside their cards */
 @media (min-width: 1080px) and (min-height: 700px) {
@@ -1108,10 +1122,25 @@ body.hyper-on, html:has(> body.hyper-on) { overflow: hidden; }
   .hy-grid { flex: 1 1 0; min-height: 0; }
   .hy-grid > .hy-panel { min-height: 0; }
   .hy-scroll { flex: 1 1 0; max-height: none; }
-  .hy-ring { width: min(100%, clamp(150px, calc(100vh - 590px), 300px)); }
+  .hy-ring { width: min(100%, clamp(180px, calc(100vh - 420px), 380px)); }
   /* the dial takes whatever height the card has left after the name, the buttons and today's sessions */
-  .hy-tbody { gap: 12px; container-type: size; }
-  @supports (width: 1cqh) { .hy-ring { width: min(100cqw, 300px, max(150px, calc(100cqh - 196px))); } }
+  .hy-tbody { gap: 16px; container-type: size; }
+  .hy-tbody > * { flex-shrink: 0; }
+  @supports (width: 1cqh) { .hy-ring { width: min(100cqw, 440px, max(170px, calc(100cqh - 272px))); } }
+}
+/* short laptop screens: give the lists room by tightening everything around them */
+@media (min-width: 1080px) and (min-height: 700px) and (max-height: 780px) {
+  .hy-panel { padding: 12px 16px; gap: 8px; }
+  .hy-timer { padding: 14px 20px; }
+  .hy-cd { padding: 8px 18px; row-gap: 2px; }
+  .hy-cd .hy-cd-d { font-size: 38px; }
+  .hy-cd .hy-dots-k, .hy-say, .hy-run-w { display: none; }
+  .hy-paper { padding-top: 4px; padding-bottom: 4px; }
+  .hy-donut { width: 24px; height: 24px; }
+  .hy-list .check { padding: 6px 0; }
+  .hy-push-row { gap: 10px; }
+  .hy-pring { width: 48px; height: 48px; }
+  .hy-hrs > b, .hy-big > b { font-size: 32px; }
 }
 /* the top bar while a session runs: a small timer where the ring may be off screen */
 .hy-mini { display: none; flex: none; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: var(--r-pill); background: var(--hero); color: var(--on-hero); font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; }
