@@ -217,3 +217,9 @@ input[type="number"].in { font-variant-numeric: tabular-nums; }
 .daynav input[type="date"] { width: auto; }
 .coming { display: grid; place-items: center; text-align: center; gap: 12px; min-height: 46vh; padding: 40px 16px; }
 .coming .ic { width: 32px; height: 32px; color: var(--ink-3); }
+
+/* rolling figures (roll.js): each figure in a cell of its own, the old and the new one stacked while they swap */
+.rl { display: inline-flex; font-variant-numeric: tabular-nums; }
+.rl-c { display: inline-grid; }
+.rl-c > span { grid-area: 1 / 1; }
+.rl-x { display: inline-block; }

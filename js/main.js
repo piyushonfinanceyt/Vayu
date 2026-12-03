@@ -10,6 +10,7 @@ import { toast, menu, closeMenu, menuOpen, modalOpen } from './components.js';
 import { drawAll } from './charts.js';
 import { applyTheme, setTheme, resolvedTheme, onSystemTheme, setOpen, setPref, pref, tickPhase } from './prefs.js';
 import * as board from './board.js';
+import { roll } from './roll.js';
 import { openReview, promptWeek } from './weekly.js';
 import { buildShell, layoutTabs, placeIndicator, moreMenu, moreSheet, notifications, profileMenu, shortcutsHelp, quickMenu } from './shell.js';
 import { openCustomise } from './dashlayout.js';
@@ -222,7 +223,14 @@ function tickCountdowns() {
   $$('[data-cd-at]').forEach((box) => {
     const ms = Math.max(0, +box.dataset.cdAt - now().getTime()), s = Math.floor(ms / 1000);
     const p = { d: Math.floor(s / 86400), h: Math.floor((s % 86400) / 3600), m: Math.floor((s % 3600) / 60), s: s % 60 };
-    ['d', 'h', 'm', 's'].forEach((k) => { const el = box.querySelector('[data-cd="' + k + '"]'); const v = k === 'd' ? String(p.d) : String(p[k]).padStart(2, '0'); if (el && el.textContent !== v) { el.textContent = v; board.tickCell(el); } });
+    // rolling figures (roll.js) roll to the new value; plain ones change and, on the Exam hall board, drop in like a
+    // flap. Figures in the middle of a day turn (data-hold) are left to it.
+    ['d', 'h', 'm', 's'].forEach((k) => {
+      const el = box.querySelector('[data-cd="' + k + '"]'), v = k === 'd' ? String(p.d) : String(p[k]).padStart(2, '0');
+      if (!el || el.dataset.hold) return;
+      if (el.classList.contains('rl')) roll(el, v, { dir: -1, stagger: k === 'd' ? 90 : 45 });
+      else if (el.textContent !== v) { el.textContent = v; board.tickCell(el); }
+    });
   });
 }
 

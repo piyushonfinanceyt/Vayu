@@ -57,6 +57,6 @@ export function settle(root) {
 
 // a clock figure that just changed (the seconds, then minutes and hours) drops in like a flap
 export function tickCell(el) {
-  if (!moving() || !boardOn() || !el.closest('.ds-cd, .hy-cd-main')) return;
+  if (!moving() || !boardOn() || !el.closest('.ds-cd')) return;
   try { el.animate([{ transform: 'perspective(160px) rotateX(75deg)', opacity: 0.35 }, { transform: 'perspective(160px) rotateX(0deg)', opacity: 1 }], { duration: 240, easing: 'ease-out' }); } catch (e) { /* no animations */ }
 }

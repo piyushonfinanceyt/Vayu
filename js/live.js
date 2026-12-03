@@ -38,7 +38,7 @@ function collect(root) {
     const base = kind + '|' + label(el), k = base + '|' + (seen[base] = (seen[base] || 0) + 1);
     out.set(k, { kind, el, v });
   };
-  $$(NUMS, root).forEach((el) => { if (!el.closest('[data-turn]')) add('n', el, numOf(el)); });
+  $$(NUMS, root).forEach((el) => add('n', el, numOf(el)));
   $$(BARS, root).forEach((el) => add('b', el, parseFloat(el.style.width)));
   $$(RINGS, root).forEach((el) => add('r', el, ringOf(el)));
   $$('[data-flap]', root).forEach((el) => { if (!el.hasAttribute('data-flap-turn')) add('f', el, +el.dataset.flap); });   // the Exam hall board's cells
