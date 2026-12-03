@@ -79,7 +79,7 @@ function dayLogCard(M, d) {
       <div class="field" style="margin-top:14px"><span>Day status</span>${recSeg('days', d.date, 'status', r.status, [['done', 'Done', 'good'], ['partial', 'Partial', 'warn'], ['missed', 'Missed', 'bad']], 'Day status', { cls: 'on-hero' })}</div>
       <div class="fields" style="margin-top:12px">${numField('days', d.date, 'pages', r.pages, 'Pages read · target ' + d.pagesT, { pre: 'sp' })}</div>`}
     <div class="facts">${fact('Workout', r.workoutDone === 'Yes' ? 'Done' : r.workoutDone === 'No' ? 'Skipped' : '—')}${fact('Steps', r.steps == null ? '—' : fmtN(r.steps))}${fact('Push-ups', r.pushups == null ? '—' : r.pushups + ' / ' + d.pushT)}${fact('Daily quests', d.questsDone + ' / 8')}</div>
-    <div class="row wrap" style="margin-top:14px"><a class="btn primary" href="#/log?date=${d.date > M.t ? M.t : d.date}">${icon('edit')}${d.logged ? 'Edit the 10 PM log' : 'Full 10 PM log'}</a></div>
+    <div class="row wrap" style="margin-top:14px"><a class="btn primary" href="#/log?date=${d.date > M.t ? M.t : d.date}" data-morph-from="day-${d.date}">${icon('edit')}${d.logged ? 'Edit the 10 PM log' : 'Full 10 PM log'}</a></div>
   </section>`;
 }
 function phasesCard(M) {
@@ -128,7 +128,7 @@ export default {
   render(M, q) {
     const date = pickDate(M, q), d = M.dayByDate[date];
     sel = date;
-    const nav = html`<section class="card daynav"><a class="icon-btn" href="#/study-plan?date=${addDays(date, -1)}" ${raw(date <= M.FIRST ? 'aria-disabled="true" tabindex="-1"' : '')} aria-label="Previous day">${icon('chevL')}</a>
+    const nav = html`<section class="card daynav" data-morph="day-${date}"><a class="icon-btn" href="#/study-plan?date=${addDays(date, -1)}" ${raw(date <= M.FIRST ? 'aria-disabled="true" tabindex="-1"' : '')} aria-label="Previous day">${icon('chevL')}</a>
       <div class="dn"><b>${d.jNum ? 'Day ' + d.jNum + ' of ' + M.journey.days : d.label} · ${fmtDL(date)}</b><span>${typeName(d.type)} · ${d.phase}${date === M.t ? ' · today' : ''}</span></div>
       <a class="icon-btn" href="#/study-plan?date=${addDays(date, 1)}" ${raw(date >= M.LAST ? 'aria-disabled="true" tabindex="-1"' : '')} aria-label="Next day">${icon('chevR')}</a>
       <input type="date" class="in sm" data-nav-date="study-plan" min="${M.FIRST}" max="${M.LAST}" value="${date}" aria-label="Pick a day">${typeChip(d.type)}</section>`;

@@ -41,6 +41,25 @@ let cur = { id: null, q: {} }, view = null, rendered = false, renderSeq = 0, dir
 export const current = () => cur;
 export const currentView = () => view;
 
+// ---------- morph: one element travels to the page a link opens (View Transitions) ----------
+// A link inside an element marked data-morph="key" carries that element across: it grows or shrinks into the element
+// with the same data-morph on the new page (a paper's row into its tile on Subjects, a full paper into its card on
+// Mock Tests, a day into that day's header). A link can name what travels with data-morph-from="key" instead, for a
+// link that sits outside it (the page's own buttons). With nothing to land on, it fades with the page.
+let morph = null;
+document.addEventListener('click', (e) => {
+  const a = e.target && e.target.closest ? e.target.closest('a[href^="#/"]') : null;
+  let src = null;
+  if (a) { try { src = a.dataset.morphFrom ? document.querySelector('[data-morph="' + CSS.escape(a.dataset.morphFrom) + '"]') : a.closest('[data-morph]'); } catch (x) { src = null; } }
+  morph = src ? { key: src.dataset.morph, el: src, t: Date.now() } : null;
+}, true);
+// the landing element in view: just under the top bar when it's down the page
+function land(to) {
+  const r = to.getBoundingClientRect();
+  if (r.top >= 70 && r.bottom <= innerHeight) return;
+  window.scrollTo(0, Math.max(0, r.top + window.scrollY - Math.max(96, (innerHeight - r.height) / 3)));
+}
+
 export function parseHash() {
   const h = (location.hash || '').replace(/^#\/?/, '');
   const qi = h.indexOf('?'), qs = qi >= 0 ? h.slice(qi + 1) : '';
@@ -76,7 +95,8 @@ export async function onRoute() {
   view = await load(r.id);
   if (view.enter) view.enter(r.q);
   render(changed ? 'enter' : 'query');
-  if (changed) { if (back == null) window.scrollTo(0, 0); const m = $('#main'); try { m.focus({ preventScroll: true }); } catch (e) { m.focus(); } }
+  // (a new page starts at the top: render does that once the old page has been captured for its exit)
+  if (changed) { const m = $('#main'); try { m.focus({ preventScroll: true }); } catch (e) { m.focus(); } }
   setPref('lastRoute', r.id);
 }
 
@@ -158,12 +178,16 @@ export function render(mode) {
   const liveOn = mode === 'update' && !slide;
   const markup = head(M, r, view.head ? view.head(M, cur.q) : {}) + '<div class="page' + (enter ? ' anim' : '') + slide + '" data-view="' + r.id + '">' + body + '</div>';
   const main = $('#main'), y = window.scrollY, token = ++renderSeq;
-  let applied = false;
+  // the element travelling to this page, when a link carried one (only with a View Transition)
+  const mv = vt && morph && Date.now() - morph.t < 1500 && morph.el.isConnected ? morph : null;
+  if (enter) morph = null;
+  let applied = false, landed = null;
   const apply = () => {
     if (applied || token !== renderSeq) return;
     applied = true;
     const before = liveOn ? live.snap(main) : null;
     withFocus(() => { main.innerHTML = markup; });
+    if (enter && ry == null) window.scrollTo(0, 0);
     const page = $('.page', main);
     if (enter) countUp(main);
     drawAll(main, enter);
@@ -175,13 +199,25 @@ export function render(mode) {
     document.title = (r.id === 'dashboard' ? '' : r.title + ' · ') + 'Vayu';
     if (!enter && window.scrollY !== y) window.scrollTo(0, y);
     if (ry != null) window.scrollTo(0, Math.min(ry, document.documentElement.scrollHeight - innerHeight));   // last, once the page is complete
+    if (mv) {
+      let to = null;
+      try { to = main.querySelector('[data-morph="' + CSS.escape(mv.key) + '"]'); } catch (e) { to = null; }
+      if (to) { land(to); to.style.viewTransitionName = 'morph'; landed = to; }
+    }
   };
   if (vt) {
     try {
       document.documentElement.dataset.nav = dir || 'none';
+      if (mv) mv.el.style.viewTransitionName = 'morph';
       const tr = document.startViewTransition(apply);
       // a skipped or aborted transition (newer navigation, hidden window) must never leave the old page on screen
       [tr.ready, tr.finished].forEach((p) => p && p.catch(() => {}));
+      if (mv) {
+        // names come off when it ends, and in any case soon after: a name left behind would stop the next transition
+        const off = () => { mv.el.style.viewTransitionName = ''; if (landed) landed.style.viewTransitionName = ''; };
+        tr.finished.catch(() => {}).then(off);
+        setTimeout(off, 1400);
+      }
       if (tr.updateCallbackDone) tr.updateCallbackDone.catch(() => apply());
       setTimeout(apply, 400);
     } catch (e) { apply(); }

@@ -9,6 +9,7 @@ import { spot, bullet } from '../charts.js';
 import { numField, textField, bind } from './parts.js';
 import { isOpen } from '../prefs.js';
 import { paperMultiples, passOutlook } from './insights.js';
+import * as forecast from '../forecast.js';
 import * as store from '../store.js';
 import { openMarking, pasteMarking, decodeLink } from '../marking.js';
 import { model as modelOf } from '../model.js';
@@ -105,7 +106,7 @@ function mockCard(M, f) {
     }
   }
   const photos = f.photos || [];
-  return html`<article class="mock ${f.status === 'today' ? 'today' : ''} ${focusId === f.id ? 'focus' : ''}" id="mock-${f.id}" aria-labelledby="mock-${f.id}-h">
+  return html`<article class="mock ${f.status === 'today' ? 'today' : ''} ${focusId === f.id ? 'focus' : ''}" id="mock-${f.id}" data-morph="mock-${f.id}" aria-labelledby="mock-${f.id}-h">
     <div class="mock-head"><div><b id="mock-${f.id}-h"><i class="dot" style="--c:${w.c};margin-right:6px"></i>Mock #${f.id} · ${w.code} ${f.subject}</b><small>${f.bossName} · ${fmtD(f.date)}${f.moved ? ' (moved)' : ''} · ${f.duration}</small></div>${statusChip(M, f)}</div>
     <div class="mock-score"><span><span class="big">${f.score == null ? '—' : Math.round(f.score * 100)}</span><span class="muted small"> / 100</span></span><span class="small muted">pass ${P(st.passLine)} · target ${P(f.target)}</span></div>
     ${bullet(f.score == null ? null : f.score * 100, { pass: st.passLine * 100, target: f.target * 100, thick: true })}
@@ -159,8 +160,9 @@ export default {
     return { title: 'Mock Tests', actions: raw('<button type="button" class="btn" data-act="mk-paste" title="Add a paper Claude marked: copy its “Vayu marking” block first">' + icon('copy') + 'Paste marking</button>' + (mk ? '<a class="btn primary" href="#/mocks?id=' + mk.id + '">' + icon('edit') + 'Today · mock #' + mk.id + ' ' + esc(mk.subject) + '</a>' : '')) };
   },
   render(M) { return html`${stats(M)}${passOutlook(M, { cls: 'ol-card' })}${paperMultiples(M)}<div class="grid">${scorecard(M)}${roster(M)}</div>${testsCard(M)}${series(M)}`; },
-  after(root) {
+  after(root, M) {
     paintPhotos(root);
+    forecast.watch(root, M);
     if (markingIn) {
       // a link from Claude's marking report: show what it adds, and drop it from the address so a reload doesn't repeat it
       const o = decodeLink(markingIn);

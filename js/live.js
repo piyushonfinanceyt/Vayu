@@ -6,13 +6,14 @@
    Nothing moves with "reduce motion". */
 import { $$, reducedMotion } from './util.js';
 import { flipTo } from './board.js';
+import { EASE, DUR } from './motion.js';
 
 const NUMS = '[data-count], .tile .value, .hc-nums b, .mt-val b, .ct-tile b, .sd-n, .ring-t, .paper-num .value';
 const BARS = '.meter > i, .hbar > i';
 const RINGS = '.ring-v';
 // "62", "16.9", "1,240", "62%", "2 / 5": the leading number rolls, the rest stays as it is
 const NUM = /^(\s*)(\d{1,3}(?:,\d{2,3})+|\d+)(\.\d+)?(\D[\s\S]*)?$/;
-const EASE = 'cubic-bezier(.2,.8,.2,1)', ROLL = 700, LIFE = 1900;
+const ROLL = DUR.roll, LIFE = 1900;
 const active = new Map();   // key → { from, to, t0 }
 
 // the label a value sits under: a tile's or a group's label, else its card's title

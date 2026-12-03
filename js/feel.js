@@ -6,6 +6,7 @@
    - Back to top: on a long page, once you're a couple of screens down, a round button takes you to the top.
    All of it follows "reduce motion": no pop, no slide, an instant jump. */
 import { reducedMotion } from './util.js';
+import { EASE, DUR } from './motion.js';
 import { icon } from './icons.js';
 import { modalOpen } from './components.js';
 import { currentView, current, nudge } from './router.js';
@@ -35,9 +36,9 @@ function play() {
   if (!tk.t0) tk.t0 = performance.now();
   const at = performance.now() - tk.t0;   // a redraw mid-pop picks up where the old box was
   if (at > POP_MS) return;
-  const a = n.animate(POP, { duration: POP_MS, easing: 'cubic-bezier(.2,.8,.2,1)' }); a.currentTime = at;
+  const a = n.animate(POP, { duration: POP_MS, easing: EASE }); a.currentTime = at;
   const p = n.querySelector('svg path');
-  if (p) { p.style.strokeDasharray = '23'; const d = p.animate(DRAW, { duration: 300, delay: 60, easing: 'ease-out', fill: 'backwards' }); d.currentTime = at; }
+  if (p) { p.style.strokeDasharray = '23'; const d = p.animate(DRAW, { duration: DUR.short, delay: 60, easing: 'ease-out', fill: 'backwards' }); d.currentTime = at; }
 }
 function stop() { if (obs) obs.disconnect(); obs = null; clearTimeout(endT); tk = null; }
 document.addEventListener('click', (e) => {

@@ -6,7 +6,7 @@ import { icon } from './icons.js';
 // ---------- building blocks (all return Raw markup) ----------
 export function card(o) {
   const hid = o.id ? o.id + '-h' : '';
-  return html`<section class="card ${o.cls || ''}" ${raw(o.id ? 'id="' + esc(o.id) + '"' : '')} ${raw(hid ? 'aria-labelledby="' + hid + '"' : '')}>
+  return html`<section class="card ${o.cls || ''}" ${raw(o.id ? 'id="' + esc(o.id) + '"' : '')} ${raw(hid ? 'aria-labelledby="' + hid + '"' : '')} ${raw(o.morph ? 'data-morph="' + esc(o.morph) + '"' : '')}>
     ${o.title ? html`<div class="card-head"><div class="grow"><h2 ${raw(hid ? 'id="' + hid + '"' : '')}>${o.icon ? icon(o.icon) : ''}<span>${o.title}</span></h2>${o.sub ? html`<p class="card-sub">${o.sub}</p>` : ''}</div>${o.actions ? html`<div class="card-actions">${o.actions}</div>` : ''}</div>` : ''}
     ${o.body}${o.foot ? html`<div class="card-foot">${o.foot}</div>` : ''}</section>`;
 }

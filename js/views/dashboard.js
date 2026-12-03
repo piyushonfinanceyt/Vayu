@@ -31,6 +31,8 @@ import { contentCard } from './insights.js';
 import { BANDS, bandCells, isShown } from '../dashlayout.js';
 import { replan, PACES, paceNow } from '../replan.js';
 import { currentView, renderSoon } from '../router.js';
+import { SPRING, SPRING_POP, EASE, EASE_IN } from '../motion.js';
+import * as cddock from '../cddock.js';
 import { blockState, studyPlan, noHrs, dur, shortGoal, midSentence } from '../studyday.js';
 
 // ---------- the final month: from the 1st of the month before Paper 1 to the last paper ----------
@@ -83,8 +85,39 @@ function playTurn(page) {
   const at = performance.now() - turn.t0;
   box.querySelectorAll('.odo-s').forEach((s) => {
     const n = +s.dataset.n;
-    s.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(' + (-1.1 * n).toFixed(2) + 'em)' }], { duration: 650 + n * 110, delay: 380, easing: 'cubic-bezier(.3,1.25,.5,1)', fill: 'both' }).currentTime = at;
+    s.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(' + (-1.1 * n).toFixed(2) + 'em)' }], { duration: 650 + n * 110, delay: 380, easing: SPRING, fill: 'both' }).currentTime = at;
   });
+}
+
+// ---------- paper written: the countdown's paper folds away and the next one slides in ----------
+// This device remembers which paper the countdown last showed. When it has moved on because that paper has been
+// written, a card for the written paper sits on the countdown for a beat with its tick, then folds up and away like
+// a page, and the next paper's countdown slides up into its place. Once per paper, forwards only, not with
+// "reduce motion"; going back (a date set back for testing) just updates the memory.
+function paperTurn(page, M) {
+  const cd = page && page.querySelector('.ds-cd');
+  if (!cd) return;
+  const P = nextPaper(M), key = P.next ? P.num : P.list.length + 1, was = pref('cdPaper', null);
+  if (was === key) return;
+  setPref('cdPaper', key);
+  const prev = was ? P.list[was - 1] : null;
+  if (!prev || key < was || reducedMotion() || !cd.animate) return;
+  const g = document.createElement('div');
+  g.className = 'cd-fold';
+  g.setAttribute('aria-hidden', 'true');
+  g.innerHTML = '<span class="lbl">' + String(icon('cap')) + 'Paper ' + was + ' · ' + esc(prev.w.short) + '</span><span class="value">Written<small> ' + esc(fmtD(prev.date)) + '</small></span><span class="cd-fold-tick">' + String(icon('check')) + '</span>';
+  cd.append(g);
+  const D = 320, HOLD = 650, FOLD = 760;
+  g.querySelector('.cd-fold-tick').animate([{ scale: '.3', opacity: 0 }, { scale: '1', opacity: 1 }], { duration: 480, delay: D, easing: SPRING_POP, fill: 'backwards' });
+  const f = g.animate([
+    { transform: 'perspective(900px) rotateX(0deg)', filter: 'brightness(1)', opacity: 1 },
+    { transform: 'perspective(900px) rotateX(0deg)', filter: 'brightness(1)', opacity: 1, offset: (D + HOLD) / (D + HOLD + FOLD), easing: EASE_IN },
+    { transform: 'perspective(900px) rotateX(-98deg)', filter: 'brightness(.55)', opacity: 0 }
+  ], { duration: D + HOLD + FOLD, fill: 'forwards' });
+  f.onfinish = f.oncancel = () => g.remove();
+  setTimeout(() => g.remove(), D + HOLD + FOLD + 400);
+  // the next paper's countdown comes up from underneath as the page lifts
+  [...cd.children].filter((c) => c !== g).forEach((c, i) => c.animate([{ opacity: 0, transform: 'translateY(22px)' }, { opacity: 1, transform: 'none' }], { duration: 600, delay: D + HOLD + FOLD * 0.45 + i * 70, easing: EASE, fill: 'backwards' }));
 }
 
 // ---------- the runway: the countdown hero ----------
@@ -189,7 +222,7 @@ function timetableCard(M, B) {
   if (!d) return card({ cls: 'span-8 tt-card', title: 'Today’s timetable', icon: 'clock', body: empty(M.t < M.FIRST ? 'The plan starts on ' + fmtDL(M.FIRST) + '.' : 'The plan is complete. Every block is behind you.', '', 'calendar') });
   const agenda = html`<ol class="agenda">${B.blocks.map((b) => { const st = B.n >= b.end ? 'done' : B.n >= b.from ? 'cur' : ''; return html`<li class="${st}"><span class="ag-t num">${fmtClock(b.from)}</span><span class="ag-dot" aria-hidden="true"></span><span class="li-main"><b>${b.label}</b><small>${b.title}</small></span>${st === 'cur' ? chip('Now', 'ink') : ''}</li>`; })}</ol>`;
   return card({
-    cls: 'span-8 tt-card', title: 'Today’s timetable', icon: 'clock',
+    cls: 'span-8 tt-card', title: 'Today’s timetable', icon: 'clock', morph: 'day-' + M.t,
     sub: typeName(d.type) + ' day · ' + (d.ramp ? d.ramp.name + ' · ' + fmt1(d.target) + ' h target' : fmt1(d.target) + ' h target'),
     actions: html`<a class="btn sm ghost" href="#/study-plan">Mission briefing${icon('arrowR')}</a>`,
     body: html`<div class="tt-wide">${spot('timetable', 'timeline', { blocks: B.blocks, now: B.n, fmtClock, height: 112, ariaLabel: 'Today’s timetable with the current time' })}</div>${agenda}
@@ -255,15 +288,15 @@ function whatNowCard(M, W) {
 function nextUp(M, B, same) {
   const t = M.t, n = B.n, d = M.todayDay;
   const mk = M.mocks.find((x) => x.date === t && x.status !== 'skipped');
-  let lbl = 'Next up', title, sub, act;
-  if (mk && mk.marks == null && n >= 17 * 60) { title = 'Enter the marks for mock #' + mk.id; sub = 'P' + M.WMAP[mk.subject].paper + ' ' + mk.subject + ' · ' + mk.bossName + ' · target ' + Math.round(mk.target * 100); act = html`<a class="btn primary" href="#/mocks?id=${mk.id}">${icon('edit')}Enter marks</a>`; }
+  let lbl = 'Next up', title, sub, act, mm = 0;
+  if (mk && mk.marks == null && n >= 17 * 60) { title = 'Enter the marks for mock #' + mk.id; sub = 'P' + M.WMAP[mk.subject].paper + ' ' + mk.subject + ' · ' + mk.bossName + ' · target ' + Math.round(mk.target * 100); act = html`<a class="btn primary" href="#/mocks?id=${mk.id}">${icon('edit')}Enter marks</a>`; mm = mk.id; }
   else if (d && !d.logged && n >= 21 * 60) { title = 'Fill in tonight’s 10 PM log'; sub = 'Hours, pages, steps, push-ups, workout and meals'; act = html`<button type="button" class="btn primary" data-act="quicklog">${icon('logbook')}Open the 10 PM log</button>`; }
   else if (B.cur && (B.cur.kind === 'study' || B.cur.kind === 'mock' || B.cur.kind === 'revision')) { lbl = 'Now · until ' + fmtClock(B.cur.end); title = B.cur.label + ' · ' + B.cur.title; sub = B.next ? 'Then ' + B.next.label + ' at ' + fmtClock(B.next.from) : 'Last block of the day'; act = html`<button type="button" class="btn primary" data-act="timer">${icon('timer')}Start the focus timer</button>`; }
   else if (B.next) { lbl = 'Next · ' + fmtClock(B.next.from); title = B.next.label + ' · ' + B.next.title; sub = 'In ' + fmtMinsLeft(B.next.from - n); act = B.next.kind === 'workout' ? html`<a class="btn primary" href="#/run-5k">${icon('activity')}Open the run plan</a>` : html`<button type="button" class="btn primary" data-act="timer">${icon('timer')}Focus timer</button>`; }
-  else if (mk && mk.marks == null) { title = 'Enter the marks for mock #' + mk.id; sub = mk.subject + ' · ' + mk.bossName; act = html`<a class="btn primary" href="#/mocks?id=${mk.id}">${icon('edit')}Enter marks</a>`; }
+  else if (mk && mk.marks == null) { title = 'Enter the marks for mock #' + mk.id; sub = mk.subject + ' · ' + mk.bossName; act = html`<a class="btn primary" href="#/mocks?id=${mk.id}">${icon('edit')}Enter marks</a>`; mm = mk.id; }
   else { title = d && d.logged ? 'Day logged. Rest well.' : 'Log today before you sleep'; sub = M.quote; act = d && d.logged ? html`<a class="btn primary" href="#/study-plan?date=${addDays(t, 1)}">${icon('calcheck')}See tomorrow</a>` : html`<button type="button" class="btn primary" data-act="quicklog">${icon('logbook')}Open the 10 PM log</button>`; }
   if (same && String(title).trim().toLowerCase() === String(same).trim().toLowerCase()) return '';
-  return html`<section class="card hero next-card span-4" aria-label="Next up"><span class="lbl">${icon('zap')} ${lbl}</span><p class="nu-title">${title}</p><p class="nu-sub">${sub}</p><div class="row wrap" style="margin-top:auto">${act}</div></section>`;
+  return html`<section class="card hero next-card span-4" aria-label="Next up" ${raw(mm ? 'data-morph="mock-' + mm + '"' : '')}><span class="lbl">${icon('zap')} ${lbl}</span><p class="nu-title">${title}</p><p class="nu-sub">${sub}</p><div class="row wrap" style="margin-top:auto">${act}</div></section>`;
 }
 const fmtMinsLeft = (m) => (m >= 60 ? Math.floor(m / 60) + ' h ' + (m % 60 ? (m % 60) + ' min' : '') : m + ' min');
 
@@ -281,7 +314,7 @@ function checkRow(M, it, opts = {}) {
   let small = opts.brief ? '' : it.kind === 'task' ? [it.cat, it.est ? dur(it.est) : ''].filter(Boolean).join(' · ') : it.kind === 'plan' ? [parts.slice(1).join(' · '), it.sub].filter(Boolean).join(' · ') : it.kind === 'mock' ? it.sub : it.status === 'progress' ? 'In progress' : '';
   // a quest whose first line is already the group's heading shows what's under it instead
   if (it.kind === 'plan' && opts.head && noHrs(parts[0]).replace(/:$/, '').endsWith(opts.head)) { parts = [it.sub || 'Done with this block']; small = ''; }
-  return html`<li class="check ${it.done ? 'done' : ''}">${ctl}<span class="li-main"><b>${parts[0]}</b>${small ? html`<small>${small}</small>` : ''}</span>${it.priority === 'high' ? html`<span class="prio p-high">HIGH</span>` : ''}</li>`;
+  return html`<li class="check ${it.done ? 'done' : ''}" ${raw(it.kind === 'mock' && it.mockId ? 'data-morph="mock-' + it.mockId + '"' : '')}>${ctl}<span class="li-main"><b>${parts[0]}</b>${small ? html`<small>${small}</small>` : ''}</span>${it.priority === 'high' ? html`<span class="prio p-high">HIGH</span>` : ''}</li>`;
 }
 // Overdue rescue: the catch-up planner's answer where the day's study is (replan.js, at the pace picked in Catch up).
 // Shows while any chapter is overdue: how many and how much plan time, where they'd go, and one tap to use the dates.
@@ -393,7 +426,7 @@ function finalCard(M) {
     <a class="btn sm" href="#/revision">Open Revision${icon('arrowR')}</a></div>`;
   const nx = sortBy(M.mocks.filter((x) => x.date >= t && x.status !== 'skipped' && x.score == null), (x) => x.date)[0];
   const lm = sortBy(M.mocks.filter((x) => x.score != null), (x) => x.takenAt || x.date).pop();
-  const mock = html`<div class="fm-col"><span class="lbl">${icon('mocks')}Next full paper</span>
+  const mock = html`<div class="fm-col" ${raw(nx ? 'data-morph="mock-' + nx.id + '"' : '')}><span class="lbl">${icon('mocks')}Next full paper</span>
     ${nx ? html`<p class="fm-big"><b>${W(nx.subject).code} ${W(nx.subject).short}</b><small> ${nx.date === t ? 'today' : fmtD(nx.date) + ' · in ' + plural(diff(t, nx.date), 'day')}</small></p>
       <p class="small muted">${nx.bossName} · target ${Math.round(nx.target * 100)} · pass ${Math.round(st.passLine * 100)}</p>` : html`<p class="small muted">No full papers left before the exams.</p>`}
     ${lm ? html`<p class="small fm-last">Last: ${W(lm.subject).code} ${W(lm.subject).short} · <b>${Math.round(lm.score * 100)}</b>${lm.score < st.passLine ? html` <span class="tone bad">${icon('alert')}below pass</span>` : ''}</p>` : ''}
@@ -401,7 +434,7 @@ function finalCard(M) {
   const ex = M.worlds.map((w) => ({ w, date: EXAM[w.key] })).filter((x) => x.date).sort((a, b) => (a.date < b.date ? -1 : 1));
   const exams = html`<div class="fm-col"><span class="lbl">${icon('cap')}The six papers · R3 done</span><ol class="fm-exams">${ex.map(({ w, date }) => {
     const n = diff(t, date), r3 = w.chapters ? w.rev2 / w.chapters : 0;
-    return html`<li class="${n < 0 ? 'past' : n === 0 ? 'now' : ''}"><span class="fm-x-d num">${n < 0 ? icon('check') : n === 0 ? 'Today' : n + ' d'}</span><span class="li-main"><b>${w.code} ${w.short}</b><small>${fmtD(date)} · ${Math.round(r3 * 100)}%</small></span>${meter(r3, { thin: true, label: w.code + ' ' + w.short + ': R3 done on ' + Math.round(r3 * 100) + '% of chapters' })}</li>`;
+    return html`<li class="${n < 0 ? 'past' : n === 0 ? 'now' : ''}"><a class="fm-x" href="#/subjects?world=${w.key}" data-morph="paper-${w.key}"><span class="fm-x-d num">${n < 0 ? icon('check') : n === 0 ? 'Today' : n + ' d'}</span><span class="li-main"><b>${w.code} ${w.short}</b><small>${fmtD(date)} · ${Math.round(r3 * 100)}%</small></span>${meter(r3, { thin: true, label: w.code + ' ' + w.short + ': R3 done on ' + Math.round(r3 * 100) + '% of chapters' })}</a></li>`;
   })}</ol></div>`;
   return card({
     cls: 'final-card', id: 'final-month', title: 'Final month', icon: 'flag',
@@ -460,6 +493,9 @@ const view = {
   },
   after(page, M, q, enter) {
     playTurn(page);
+    paperTurn(page, M);
+    // the countdown docks in the top bar as it scrolls away (once the jump bar is in place, so it knows where the bars end)
+    setTimeout(() => cddock.watch(page && page.isConnected ? page.querySelector('.ds-cd') : null), 0);
     if (enter && board.boardOn() && !(page && page.querySelector('[data-flap-turn]'))) board.settle(page && page.querySelector('.ds-cd'));
   },
   changes: {

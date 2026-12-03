@@ -7,6 +7,7 @@ import { resolvedTheme, pref } from './prefs.js';
 import * as store from './store.js';
 import * as sync from './sync.js';
 import { errDue } from './drill.js';
+import * as cddock from './cddock.js';
 
 export const ROUTES = [
   { id: 'dashboard', title: 'Dashboard', short: 'Home', icon: 'dashboard', bb: 'home', group: 1 },
@@ -84,6 +85,7 @@ const bb = (id) => { const r = routeById(id); return '<a class="bb-item" href="#
 let lastRoute = 'dashboard';
 export function updateShell(M, routeId) {
   lastRoute = routeId;
+  if (routeId !== 'dashboard') cddock.leave();   // the countdown docks in the top bar only on the Dashboard
   if (examOn() !== builtExam) buildShell();   // exam mode moved tabs between the bar and More
   $$('[data-route]').forEach((a) => { const on = a.dataset.route === routeId; if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   const more = $('#tabs .more');
@@ -101,7 +103,9 @@ export function updateShell(M, routeId) {
   if (db) db.innerHTML = String(icon('alert')) + (due ? '<span class="badge">' + due + '</span>' : '');
   // live countdown pill
   const live = $('#live'), ms = M.examAt - now(), d = M.daysToExam();
-  live.innerHTML = '<i aria-hidden="true"></i>' + (d >= 1 ? esc(plural(d, 'day')) + ' to P1' : ms > 0 ? esc(Math.ceil(ms / 36e5) + ' h to P1') : M.t <= '2027-01-12' ? 'Exams under way' : 'Exams done');
+  // the number on its own (the Dashboard's countdown lands on it, cddock.js) and a short form for a phone's top bar
+  const hrs = Math.ceil(ms / 36e5), part = (n, rest, s) => '<b class="lv-n">' + n + '</b><span class="lv-t">' + esc(rest) + '</span><span class="lv-s" aria-hidden="true">' + s + '</span>';
+  live.innerHTML = '<i aria-hidden="true"></i>' + (d >= 1 ? part(d, ' ' + (d === 1 ? 'day' : 'days') + ' to P1', 'd') : ms > 0 ? part(hrs, ' h to P1', 'h') : '<span class="lv-t">' + (M.t <= '2027-01-12' ? 'Exams under way' : 'Exams done') + '</span><span class="lv-s" aria-hidden="true">Exams</span>');
   live.setAttribute('aria-label', d > 0 ? d + ' days to Paper 1 on ' + fmtDS(M.st.examDate) : 'Exam window');
   // bell + avatar + theme
   const n = M.notifications.length, bell = $('#bell');

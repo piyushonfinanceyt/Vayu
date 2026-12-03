@@ -149,7 +149,7 @@ export default {
   render(M, q) {
     const date = isDate(q.date) && q.date <= M.t ? q.date : M.t, e = entry(date), s = stats(M.t);
     cur = date;
-    const nav = html`<section class="card daynav"><a class="icon-btn" href="#/journal?date=${addDays(date, -1)}" aria-label="Previous day">${icon('chevL')}</a><div class="dn"><b>${fmtDL(date)}</b><span>${date === M.t ? 'Today' : plural(diff(date, M.t), 'day') + ' ago'}${e && e.mood ? ' · ' + MOODS[e.mood - 1][1] + ' ' + MOODS[e.mood - 1][2] : ''} · journal streak ${plural(s.streak, 'day')}</span></div><a class="icon-btn" href="#/journal?date=${addDays(date, 1)}" ${raw(date >= M.t ? 'aria-disabled="true" tabindex="-1"' : '')} aria-label="Next day">${icon('chevR')}</a><input type="date" class="in sm" data-nav-date="journal" max="${M.t}" value="${date}" aria-label="Pick a day"></section>`;
+    const nav = html`<section class="card daynav" data-morph="day-${date}"><a class="icon-btn" href="#/journal?date=${addDays(date, -1)}" aria-label="Previous day">${icon('chevL')}</a><div class="dn"><b>${fmtDL(date)}</b><span>${date === M.t ? 'Today' : plural(diff(date, M.t), 'day') + ' ago'}${e && e.mood ? ' · ' + MOODS[e.mood - 1][1] + ' ' + MOODS[e.mood - 1][2] : ''} · journal streak ${plural(s.streak, 'day')}</span></div><a class="icon-btn" href="#/journal?date=${addDays(date, 1)}" ${raw(date >= M.t ? 'aria-disabled="true" tabindex="-1"' : '')} aria-label="Next day">${icon('chevR')}</a><input type="date" class="in sm" data-nav-date="journal" max="${M.t}" value="${date}" aria-label="Pick a day"></section>`;
     return html`${nav}<div class="grid top">${writeCard(date, e)}${voiceCard(date, e)}</div>${pastCard(M, date, s)}`;
   },
   after() { paint(); },

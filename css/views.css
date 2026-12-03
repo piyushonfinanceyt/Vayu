@@ -17,7 +17,13 @@
 .ds-cd-main { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; }
 /* the runway (dashboard.js): days to the next paper, one cell a day to the last paper, and the plan against your pace.
    Red and green are mixed towards the hero's ink so they stay readable on a dark hero and a light one. */
-.ds-cd { --rw-bad: color-mix(in srgb, var(--bad-mark) 72%, var(--on-hero)); --rw-good: color-mix(in srgb, var(--good-mark) 72%, var(--on-hero)); }
+.ds-cd { position: relative; --rw-bad: color-mix(in srgb, var(--bad-mark) 72%, var(--on-hero)); --rw-good: color-mix(in srgb, var(--good-mark) 72%, var(--on-hero)); }
+/* the written paper's card that folds off the countdown when it moves on to the next paper (dashboard.js paperTurn) */
+.cd-fold { position: absolute; inset: -1px; z-index: 3; display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 16px 18px; border-radius: inherit; background: var(--hero); color: var(--on-hero); transform-origin: 50% 0; backface-visibility: hidden; pointer-events: none; }
+.cd-fold .lbl { display: inline-flex; align-items: center; gap: 6px; color: var(--on-hero-2); }
+.cd-fold .value { font-size: clamp(34px, 5vw, 48px); }
+.cd-fold-tick { position: absolute; right: 18px; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--good-mark); color: #fff; }
+.cd-fold-tick svg { width: 24px; height: 24px; }
 .dsum .ds-cd .value { font-size: 38px; line-height: 1.05; }
 .dsum .ds-cd .value small { font-size: 14px; }
 .rw-tally { font-size: 12.5px; color: var(--on-hero-2); white-space: nowrap; }
@@ -68,6 +74,13 @@
 @keyframes hall-sweep { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @media (prefers-reduced-motion: reduce) { :root[data-palette="hall"] .ds-cd::after { display: none; } }
 /* the final month: a red rule along the top of the countdown */
+/* as the countdown slides under the top bar its number fades and lifts, on its way into the bar's pill (cddock.js) */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    body.cd-watch .ds-cd-main > .value { transform-origin: left bottom; animation: cd-under linear both; animation-timeline: view(block var(--cd-inset, 72px) 0px); animation-range: exit 0% exit 100%; }
+  }
+}
+@keyframes cd-under { to { opacity: 0; transform: translateY(-8px) scale(.82); } }
 .ds-cd.final { position: relative; overflow: hidden; }
 .ds-cd.final::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--bad-mark); }
 .final-card { margin-top: 14px; }
@@ -84,7 +97,9 @@
 .fm-list li { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .fm-list .chip { flex: none; }
 .fm-list b, .fm-exams b { font-size: 13.5px; white-space: nowrap; }
-.fm-exams li { display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(48px, 72px); align-items: center; gap: 10px; }
+/* each paper is a link to its tile on Subjects, which it grows into (router.js morph) */
+.fm-exams .fm-x { display: grid; grid-template-columns: 44px minmax(0, 1fr) minmax(48px, 72px); align-items: center; gap: 10px; margin: -3px -8px; padding: 3px 8px; border-radius: 12px; color: inherit; text-decoration: none; transition: background var(--dur-quick); }
+.fm-exams .fm-x:hover { background: var(--soft-2); }
 .fm-x-d { font-size: 13px; font-weight: 500; }
 .fm-x-d svg.ic { width: 16px; height: 16px; }
 .fm-exams li.past .li-main b { color: var(--ink-3); }
@@ -316,6 +331,42 @@
 @media (max-width: 767px) { .board { grid-template-columns: repeat(4, 82%); } }
 
 /* ================= Subjects ================= */
+/* the chapter sky (subjects.js sky()): six little galaxies on the hero card; a star per chapter */
+.sky-card { margin-bottom: 14px; }
+.sky { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px 8px; margin: -4px -6px -6px; }
+@media (max-width: 767px) { .sky { grid-template-columns: repeat(3, minmax(0, 1fr)); } .sky-l { font-size: 11px; letter-spacing: -.01em; } }
+.sky-c { display: grid; justify-items: center; gap: 2px; min-width: 0; padding: 4px 4px 8px; border: 0; border-radius: 14px; background: none; color: inherit; font: inherit; cursor: pointer; transition: background var(--dur-quick), opacity var(--dur-short); }
+.sky-c:hover, .sky-c.sel { background: rgba(127, 127, 127, .14); }
+.sky.has-sel .sky-c:not(.sel) { opacity: .38; }
+.sky-c svg { display: block; width: 100%; max-width: 136px; aspect-ratio: 1; overflow: visible; }
+.sky-l { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--on-hero-2); }
+.sky-l b { color: var(--on-hero); font-weight: 600; }
+.sky-l .num { font-variant-numeric: tabular-nums; }
+.st circle { transform-box: fill-box; transform-origin: center; }
+.st .core { fill: var(--on-hero); opacity: .24; }
+.st.l1 .core { fill: var(--c); opacity: .55; }
+.st.l2 .core, .st.l3 .core, .st.l4 .core { fill: var(--c); opacity: 1; }
+.st .halo { fill: var(--c); opacity: .22; }
+.st .ring { fill: none; stroke: var(--c); stroke-width: .9; }
+.st .flash { fill: var(--c); opacity: 0; }
+.sky-arms line { stroke: var(--c); stroke-width: .7; stroke-linecap: round; opacity: .42; }
+@media (prefers-reduced-motion: no-preference) {
+  /* the sky comes out: centre stars first, then outwards */
+  .sky.intro .st { animation: sky-in .6s var(--ease) both; animation-delay: calc(var(--i) * 26ms + 60ms); }
+  .sky.intro .sky-arms { animation: sky-in .8s var(--ease) .5s both; }
+  /* a star that moved up since you last looked: a flash, then it springs in */
+  .st.tw .core, .st.tw .ring, .st.tw .halo { animation: sky-pop .8s var(--spring-pop) both; animation-delay: calc(var(--d) * 90ms + 220ms); }
+  .st.tw .flash { animation: sky-flash .9s var(--ease) both; animation-delay: calc(var(--d) * 90ms + 180ms); }
+  .sky-arms line.new { stroke-dasharray: 1; animation: sky-draw .7s var(--ease) both; animation-delay: calc(var(--d) * 90ms + 520ms); }
+  /* the ringed ones breathe, slowly and out of step */
+  .st.l4 .ring { animation: sky-breathe 5s ease-in-out infinite; animation-delay: calc(var(--i) * -410ms); }
+  .st.l4.tw .ring { animation: sky-pop .8s var(--spring-pop) calc(var(--d) * 90ms + 220ms) both, sky-breathe 5s ease-in-out 1.2s infinite; }
+}
+@keyframes sky-in { from { opacity: 0; } }
+@keyframes sky-pop { from { transform: scale(.15); } to { transform: scale(1); } }
+@keyframes sky-flash { from { opacity: .75; transform: scale(.25); } to { opacity: 0; transform: scale(1.6); } }
+@keyframes sky-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes sky-breathe { 50% { opacity: .4; } }
 .papers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-bottom: 14px; }
 @media (max-width: 1100px) { .papers { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 600px) { .papers { grid-template-columns: 1fr; } }
@@ -413,7 +464,7 @@
 .h-name .ic { color: var(--ink-3); flex: none; }
 .hc { width: 34px; height: 34px; border-radius: 50%; display: inline-grid; place-items: center; border: 1.5px solid var(--line-2); color: var(--bg); position: relative; transition: background .15s, transform .1s; }
 .hc::after { content: ''; position: absolute; inset: -5px; }
-.hc:active { transform: scale(.92); }
+:root:not(.press-js) .hc:active { transform: scale(.92); }
 .hc.on { background: var(--ink); border-color: var(--ink); }
 .hc.open { border-style: dashed; border-color: var(--ink-3); }
 .hc.na { border-color: transparent; background: var(--soft-2); cursor: default; }
@@ -657,7 +708,11 @@
 .ol-tick.ex { background: transparent; border-left: 2px dotted var(--ink-3); width: 0; }
 .ol-band { position: absolute; top: 2px; bottom: 2px; border-radius: 4px; background: color-mix(in srgb, var(--ink) 26%, transparent); }
 .ol-dot { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--ink); box-shadow: 0 0 0 2px var(--surface); }
-.ol-num { grid-area: num; text-align: right; line-height: 1.1; }
+.ol-num { grid-area: num; position: relative; text-align: right; line-height: 1.1; }
+/* forecast.js: the change in the likely score floats up beside it for a moment */
+.ol-delta { position: absolute; right: 100%; top: -2px; margin-right: 6px; padding: 1px 6px; border-radius: var(--r-pill); font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
+.ol-delta.up { background: var(--good-bg); color: var(--good); }
+.ol-delta.down { background: var(--bad-bg); color: var(--bad); }
 .ol-num b { font-weight: 500; font-size: 18px; display: block; } .ol-num small { color: var(--ink-3); font-size: 11.5px; }
 .ol-st { grid-area: st; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .ol-st small { color: var(--ink-2); font-size: 12px; }
@@ -686,6 +741,19 @@
 .drill-boxes { display: inline-flex; gap: 4px; }
 .drill-boxes i { width: 14px; height: 6px; border-radius: 3px; background: var(--track); }
 .drill-boxes i.on { background: var(--ink); }
+.drill-r { display: inline-flex; align-items: center; gap: 14px; }
+/* the pile of cards fixed for good this round: three little cards and a count; they take the "good" colour once one lands */
+.drill-pile { position: relative; display: inline-flex; align-items: center; height: 18px; padding-left: 22px; font-variant-numeric: tabular-nums; opacity: .55; }
+.drill-pile.has { opacity: 1; color: var(--good); }
+.drill-pile b { font-weight: 600; }
+.drill-pile i { position: absolute; left: 0; top: 50%; width: 15px; height: 11px; border-radius: 3px; background: var(--surface); border: 1px solid var(--ink-4); }
+.drill-pile i:nth-child(1) { transform: translate(0, calc(-50% + 3px)) rotate(-7deg); }
+.drill-pile i:nth-child(2) { transform: translate(1px, -50%) rotate(4deg); }
+.drill-pile i:nth-child(3) { transform: translate(2px, calc(-50% - 3px)) rotate(-2deg); }
+.drill-pile.has i { border-color: var(--good-mark); background: var(--good-bg); }
+/* the deck: the cards still to come sit under the current one, peeking out below; fewer layers as it runs down */
+.drill-deck { position: relative; isolation: isolate; margin-bottom: calc(var(--deep, 0) * 5px); }
+.drill-under { position: absolute; inset: 0; z-index: calc(-1 * var(--k)); border-radius: var(--r-md); background: var(--soft); border: 1px solid color-mix(in srgb, var(--ink) 18%, transparent); transform-origin: 50% 100%; transform: translateY(calc(var(--k) * 5px)) scale(calc(1 - var(--k) * .03)); opacity: calc(1 - var(--k) * .13); }
 .drill-card { position: relative; padding: 18px; border-radius: var(--r-md); background: var(--soft); display: grid; gap: 10px; touch-action: pan-y; -webkit-user-select: none; user-select: none; cursor: pointer; transition: box-shadow .2s; }
 .drill-card.shown { cursor: grab; }
 /* dragging a turned card: it leans towards Got it (right) or Missed it (left) */
@@ -874,6 +942,12 @@ body.focus-on { overflow: hidden; }
 body.hyper-on, html:has(> body.hyper-on) { overflow: hidden; }
 .hyper { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); overflow-y: auto; overscroll-behavior: contain; animation: fade-in .25s both; }
 .hyper:focus { outline: none; }
+/* dusk: over a focus session the screen slowly closes in at its edges, tinted with the paper's colour, so the timer is
+   the lit middle of the room (timer.js moves --dusk from 0 to 1 across the session; a break or no session lifts it) */
+@property --dusk { syntax: '<number>'; inherits: true; initial-value: 0; }
+.hyper { --dusk-edge: color-mix(in srgb, var(--dusk-c, #14120e) 35%, #14120e); --dusk-max: .2; transition: --dusk 1.2s linear; }
+.hyper::after { content: ''; position: fixed; inset: 0; z-index: 3; pointer-events: none; background: radial-gradient(150% 115% at 50% 18%, transparent 48%, var(--dusk-edge) 100%); opacity: calc(var(--dusk, 0) * var(--dusk-max)); }
+:root[data-theme="dark"] .hyper { --dusk-edge: color-mix(in srgb, var(--dusk-c, #000) 28%, #000); --dusk-max: .55; }
 .hy-top { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 8px 14px; padding: calc(12px + env(safe-area-inset-top)) 20px 12px; background: var(--bg); }
 .hy-top .grow { flex: 1 1 0; }
 /* a hairline along the bottom of the top bar that fills up with the session (timer.js moves it each second) */

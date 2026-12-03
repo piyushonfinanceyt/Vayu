@@ -54,12 +54,57 @@ function trendRow(T) {
 
 function paperCards(M, qW) {
   const sessions = store.list('sessions');
-  return html`<div class="papers">${M.worlds.map((w) => html`<button type="button" class="paper ${qW === w.key ? 'sel' : ''}" data-act="subj-filter" data-world="${w.key}" aria-pressed="${String(qW === w.key)}">
+  return html`<div class="papers">${M.worlds.map((w) => html`<button type="button" class="paper ${qW === w.key ? 'sel' : ''}" data-act="subj-filter" data-world="${w.key}" data-morph="paper-${w.key}" aria-pressed="${String(qW === w.key)}">
     <span class="between"><span class="row" style="gap:10px"><span class="code" style="--c:${w.c}">${w.code}</span><span><b>${w.short}</b><small>${w.name}</small></span></span>${status(w.status.t, w.status.cls === 'info' ? '' : w.status.cls)}</span>
     <span class="paper-num"><span class="value">${w.done}<small> / ${w.chapters}</small></span><span class="muted small">${pct(w.pct)}</span></span>
     ${meter(w.pct, { label: w.code + ' chapters done' })}
     ${trendRow(trend(M, w, sessions))}
     <span class="between small muted"><span>${fmtDS(w.winStart)} → ${fmtDS(w.winEnd)}</span><span>${fmt1(w.hrsLeft)} h left · mocks ${w.mocksTaken}/${w.mocksPlanned}</span></span></button>`)}</div>`;
+}
+
+// ---------- the chapter sky: all 105 chapters as stars, one little galaxy per paper ----------
+// A star lights in the paper's colour at R1, glows at R2 and gets a ring at R3; open chapters are faint, and the ones
+// being studied are half lit. Each paper's chapters sit on a sunflower spiral, first chapter at the centre, so a paper
+// fills in from the middle out, and its arms (every eighth chapter along) draw in between finished chapters. Anything
+// that moved up since you last looked pops and flashes once; the first time the page opens, the sky comes out.
+const LV = (c) => (c.rev2 ? 4 : c.rev1 ? 3 : c.status === 'done' ? 2 : c.status === 'progress' ? 1 : 0);
+const LV_SAY = ['not started', 'in progress', 'done, R1', 'R2 done', 'R3 done'];
+const LV_R = [1.7, 2.1, 2.7, 3, 3];
+const GOLD = 2.39996;                         // the golden angle in radians, the sunflower's turn
+let skyIntro = true;
+function sky(M, qW) {
+  const seen = pref('skySeen', null), intro = skyIntro;
+  skyIntro = false;
+  let lit = 0, ringed = 0, pops = 0;
+  const cls = M.worlds.map((w) => {
+    const ch = M.chapters.filter((c) => c.subject === w.key), n = ch.length, K = 41 / Math.sqrt(Math.max(1, n));
+    const pts = ch.map((c, i) => {
+      const r = K * Math.sqrt(i + 0.5), lv = LV(c), was = seen ? seen[c.id] : null;
+      const pop = was != null && lv > was && lv >= 1 && pops < 24 ? ++pops : 0;
+      if (lv >= 2) lit++; if (lv === 4) ringed++;
+      return { c, i, lv, pop, x: +(50 + r * Math.cos(i * GOLD)).toFixed(2), y: +(50 + r * Math.sin(i * GOLD)).toFixed(2) };
+    });
+    const arms = pts.filter((p) => p.i >= 8 && p.lv >= 2 && pts[p.i - 8].lv >= 2)
+      .map((p) => { const q = pts[p.i - 8], fresh = p.pop || q.pop; return '<line class="' + (fresh ? 'new' : '') + '" style="--d:' + (fresh || 0) + '" pathLength="1" x1="' + q.x + '" y1="' + q.y + '" x2="' + p.x + '" y2="' + p.y + '"/>'; }).join('');
+    const stars = pts.map((p) => '<g class="st l' + p.lv + (p.pop ? ' tw' : '') + '" style="--i:' + p.i + ';--d:' + p.pop + '" transform="translate(' + p.x + ' ' + p.y + ')"><title>' + esc('#' + p.c.id + ' ' + p.c.name + ' · ' + LV_SAY[p.lv]) + '</title>' +
+      (p.pop ? '<circle class="flash" r="9"/>' : '') + (p.lv >= 3 ? '<circle class="halo" r="6.4"/>' : '') + (p.lv === 4 ? '<circle class="ring" r="5.2"/>' : '') + '<circle class="core" r="' + LV_R[p.lv] + '"/></g>').join('');
+    const done = pts.filter((p) => p.lv >= 2).length, r2 = pts.filter((p) => p.lv >= 3).length, r3 = pts.filter((p) => p.lv === 4).length;
+    const say = w.code + ' ' + w.short + ': ' + done + ' of ' + n + ' chapters at R1, ' + r2 + ' at R2, ' + r3 + ' at R3. ' + (qW === w.key ? 'Showing only this paper; press to show all.' : 'Press to show only this paper.');
+    return html`<button type="button" class="sky-c ${qW === w.key ? 'sel' : ''}" data-act="subj-filter" data-world="${w.key}" aria-pressed="${String(qW === w.key)}" aria-label="${say}" style="${'--c:' + w.c}">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><g class="sky-arms">${raw(arms)}</g>${raw(stars)}</svg>
+      <span class="sky-l"><b>${w.code}</b> ${w.short} <span class="num">${done}/${n}</span></span></button>`;
+  });
+  return card({
+    cls: 'hero sky-card', title: 'Chapter sky', icon: 'sparkles', sub: 'Every chapter is a star. It lights at R1, glows at R2 and gets a ring at R3.',
+    actions: html`<span class="chip">${lit} of ${M.chapters.length} lit${ringed ? ' · ' + ringed + ' ringed' : ''}</span>`,
+    body: html`<div class="sky ${qW !== 'all' ? 'has-sel' : ''} ${intro ? 'intro' : ''}">${cls}</div>`
+  });
+}
+// remember how every chapter stood when the sky was last drawn, so the next drawing knows which stars moved up
+function skySeen(M) {
+  const now = {}; M.chapters.forEach((c) => { now[c.id] = LV(c); });
+  const old = pref('skySeen', null);
+  if (!old || M.chapters.some((c) => old[c.id] !== now[c.id])) setPref('skySeen', now);
 }
 
 function filters(M, F) {
@@ -131,9 +176,10 @@ export default {
   },
   render(M) {
     const F = filtered(M), mode = pref('subjView', 'list');
-    return html`${paperCards(M, F.qW)}${filters(M, F)}
+    return html`${sky(M, F.qW)}${paperCards(M, F.qW)}${filters(M, F)}
       ${card({ title: F.qW === 'all' ? 'All papers' : M.WMAP[F.qW].code + ' ' + F.qW, icon: mode === 'board' ? 'grid' : 'book', actions: chip(plural(F.list.length, 'chapter')), cls: mode === 'board' ? 'board-card' : '', body: mode === 'board' ? boardBody(M, F) : html`<div class="chlist">${listBody(M, F)}</div>` })}`;
   },
+  after(page, M) { skySeen(M); },
   segs: {
     'subj-view': (v) => setPref('subjView', v), 'q-status': (v) => setPref('qStatus', v), 'q-pri': (v) => setPref('qPri', v), 'q-flag': (v) => setPref('qFlag', v)
   },

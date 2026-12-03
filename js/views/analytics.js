@@ -8,6 +8,7 @@ import { icon } from '../icons.js';
 import { card, chip, status, tile, meter } from '../components.js';
 import { spot, gauge } from '../charts.js';
 import { studyHeatmap, heatLegend, paperMultiples, paperBullets, passOutlook, leakCard } from './insights.js';
+import * as forecast from '../forecast.js';
 import { openReview } from '../weekly.js';
 import { model as modelOf } from '../model.js';
 
@@ -35,7 +36,7 @@ function scoreboard(M) {
 
 export default {
   enter(q) { reviewOnEnter = !!q.review; },
-  after() { if (reviewOnEnter) { reviewOnEnter = false; setTimeout(() => openReview(modelOf()), 80); } },
+  after(root, M) { forecast.watch(root, M); if (reviewOnEnter) { reviewOnEnter = false; setTimeout(() => openReview(modelOf()), 80); } },
   head(M) { return { title: 'Analytics', actions: raw('<button type="button" class="btn" data-act="review">' + icon('analytics') + 'Week in review</button>'), sub: raw(esc('Readiness ' + Math.round(M.readiness.value) + ' of 100 · ' + plural(M.daysToExam(), 'day') + ' to Paper 1 · ' + fmtN(M.hoursLogged) + ' hours logged')) }; },
   render(M) {
     const a = M.analytics, K = M.kpi;

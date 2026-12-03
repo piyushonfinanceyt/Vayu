@@ -73,6 +73,12 @@ html[data-nav="back"]::view-transition-new(main-view) { animation: .36s var(--ea
 @keyframes slide-in-l { from { opacity: 0; transform: translateX(-32px); } to { opacity: 1; transform: none; } }
 @keyframes slide-out-l { to { opacity: 0; transform: translateX(-24px); } }
 @keyframes slide-out-r { to { opacity: 0; transform: translateX(24px); } }
+/* morph (router.js): the element a link carried travels from its place to its counterpart on the new page, on a
+   spring, above the pages sliding past; its old and new looks cross-fade on the way, cropped rather than stretched */
+::view-transition-group(morph) { z-index: 2; animation-duration: .56s; animation-timing-function: var(--spring); }
+::view-transition-image-pair(morph) { overflow: hidden; border-radius: 18px; }
+::view-transition-old(morph), ::view-transition-new(morph) { height: 100%; object-fit: cover; object-position: top center; animation-duration: .3s; }
+::view-transition-new(morph) { animation-delay: .06s; animation-fill-mode: both; }
 /* browsers without View Transitions: the page slides in on its own */
 .page.slide-fwd { animation: slide-in-r .36s var(--ease) both; }
 .page.slide-back { animation: slide-in-l .36s var(--ease) both; }
@@ -83,6 +89,6 @@ html[data-nav="back"]::view-transition-new(main-view) { animation: .36s var(--ea
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-delay: 0s !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
-  ::view-transition-old(main-view), ::view-transition-new(main-view) { animation: none !important; }
+  ::view-transition-old(main-view), ::view-transition-new(main-view), ::view-transition-group(morph), ::view-transition-old(morph), ::view-transition-new(morph) { animation: none !important; }
   .rv { opacity: 1; transform: none; }
 }

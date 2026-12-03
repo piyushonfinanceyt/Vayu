@@ -8,6 +8,7 @@
 import { esc, clamp, reducedMotion } from './util.js';
 import { model } from './model.js';
 import { blockState, studyPlan } from './studyday.js';
+import { EASE_IN, DUR } from './motion.js';
 
 let last = null, quiet = true, timer = 0, act = { t: 0, x: 0, y: 0 }, cur = null;
 
@@ -92,7 +93,7 @@ export function stamp(w) {
     { opacity: 0, transform: rot + ' scale(2.3)' },
     { opacity: 1, transform: rot + ' scale(.93)', offset: 0.72 },
     { opacity: 1, transform: rot + ' scale(1)' }
-  ], { duration: 360, delay: 140, easing: 'cubic-bezier(.55,0,.8,.2)', fill: 'both' }).onfinish = () => {
+  ], { duration: 360, delay: 140, easing: EASE_IN, fill: 'both' }).onfinish = () => {
     jolt(x + r.width / 2, y + r.height / 2);
     el.animate([{ opacity: 1, transform: rot }, { opacity: 0, transform: rot + ' translateY(-8px) scale(1.03)' }], { duration: 450, delay: 1300, easing: 'ease-in', fill: 'both' }).onfinish = done;
   };
@@ -100,5 +101,5 @@ export function stamp(w) {
 // the card under the stamp takes the hit
 function jolt(x, y) {
   const under = (document.elementsFromPoint ? document.elementsFromPoint(x, y) : []).map((n) => n.closest && n.closest('.card, .tile, .paper, .modal, .hy-panel')).find(Boolean);
-  if (under) under.animate([{ translate: '0 0' }, { translate: '1px 2px' }, { translate: '-1px -1px' }, { translate: '0 0' }], { duration: 180, easing: 'ease-out' });
+  if (under) under.animate([{ translate: '0 0' }, { translate: '1px 2px' }, { translate: '-1px -1px' }, { translate: '0 0' }], { duration: DUR.quick, easing: 'ease-out' });
 }

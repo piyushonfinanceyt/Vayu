@@ -72,6 +72,9 @@ export function tick() {
   // Hyper study: the marker at the tip of the arc, and the hairline along the top bar
   document.querySelectorAll('[data-timer-knob]').forEach((el) => { el.style.transform = 'rotate(' + (360 * part(el)).toFixed(2) + 'deg)'; });
   document.querySelectorAll('[data-timer-bar]').forEach((el) => { el.style.transform = 'scaleX(' + (1 - r / s.dur).toFixed(4) + ')'; });
+  // Hyper study: the room dims slowly over a focus session (0 at the start, 1 at the end); a break or no session lifts it
+  const dusk = MODES[s.mode] && MODES[s.mode].focus && (s.endsAt || s.remaining != null) ? Math.pow(Math.max(0, Math.min(1, 1 - r / s.dur)), 1.3) : 0;
+  document.querySelectorAll('[data-timer-dusk]').forEach((el) => { el.style.setProperty('--dusk', dusk.toFixed(3)); });
   const dock = $('#dock-timer');
   if (dock) { const on = running(); if (on !== dock.classList.contains('running')) { dock.classList.toggle('running', on); dock.innerHTML = String(icon('timer')) + (on ? '<span class="run-dot"></span>' : ''); } dock.dataset.tip = on ? 'Focus · ' + mmss(r) + ' left' : 'Focus timer'; }
 }

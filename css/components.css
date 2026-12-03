@@ -65,7 +65,7 @@ a.chip::after, button.chip::after { content: ''; position: absolute; inset: -8px
 /* ---------- buttons ---------- */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 8px 16px; border-radius: var(--r-pill); border: 1px solid var(--line-2); background: var(--surface); color: var(--ink); text-decoration: none; font-size: 13.5px; white-space: nowrap; transition: background .2s, border-color .2s, transform .1s; }
 .btn:hover { border-color: var(--ink-3); }
-.btn:active { transform: scale(.98); }
+:root:not(.press-js) .btn:active { transform: scale(.98); }
 .btn.primary { background: var(--hero); color: var(--on-hero); border-color: transparent; }
 .btn.primary:hover { opacity: .9; }
 .btn.ghost { background: none; border-color: transparent; }

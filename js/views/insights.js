@@ -61,7 +61,7 @@ function olRow(M, p) {
     : p.status === 'early' ? 'From chapter tests only · a full paper will confirm it'
     : p.need ? 'Needs +' + p.need + ' to clear 40 on a bad day'
         : p.low >= 60 ? 'Clears 60 even on a bad day' : p.status === 'strong' ? 'Likely above 60, and clears 40 on a bad day' : 'Clears 40 even on a bad day';
-  return html`<li class="ol-row">
+  return html`<li class="ol-row" data-k="${p.key}">
     <span class="ol-name"><i class="dot" style="--c:${p.c}"></i><span><b>${p.code} ${p.short}</b><small>${fmtDS(p.examDay)} · ${src || 'no marks yet'}</small></span></span>
     ${p.seen ? olBar(p) : html`<span class="ol-bar empty" aria-hidden="true"><i class="ol-tick" style="left:40%"></i><i class="ol-tick ex" style="left:60%"></i></span>`}
     <span class="ol-num">${p.seen ? html`<b>${p.likely}</b><small>${p.low}–${p.high}</small>` : html`<b>—</b>`}</span>

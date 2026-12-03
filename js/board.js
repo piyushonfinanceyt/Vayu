@@ -5,6 +5,7 @@
    - settle() flips the cells in one by one when you open the page; tickCell() flips a clock figure as it changes.
    With "reduce motion" the figures simply change. */
 import { reducedMotion } from './util.js';
+import { SPRING, DUR } from './motion.js';
 
 export const boardOn = () => document.documentElement.getAttribute('data-palette') === 'hall';
 const moving = () => !reducedMotion() && !!Element.prototype.animate;
@@ -50,7 +51,7 @@ export async function flipTo(box, from, to, delay = 0) {
 export function settle(root) {
   if (!root || !moving()) return;
   root.querySelectorAll('.flaps .flap').forEach((c, i) => {
-    try { c.animate([{ transform: 'rotateX(90deg)', opacity: 0.3 }, { transform: 'rotateX(0deg)', opacity: 1 }], { duration: 300, delay: 120 + i * 70, easing: 'cubic-bezier(.3,1.3,.5,1)', fill: 'backwards' }); } catch (e) { /* no animations */ }
+    try { c.animate([{ transform: 'rotateX(90deg)', opacity: 0.3 }, { transform: 'rotateX(0deg)', opacity: 1 }], { duration: DUR.short, delay: 120 + i * 70, easing: SPRING, fill: 'backwards' }); } catch (e) { /* no animations */ }
   });
 }
 

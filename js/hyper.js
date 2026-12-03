@@ -28,6 +28,7 @@ import * as store from './store.js';
 import * as timer from './timer.js';
 import { model } from './model.js';
 import { weekBySubject } from './focus.js';
+import { EASE, EASE_IN } from './motion.js';
 import { blockState, studyPlan, noHrs, shortGoal, midSentence } from './studyday.js';
 
 const C = 2 * Math.PI * 116, CT = 2 * Math.PI * 133;
@@ -35,7 +36,7 @@ let el = null, unsub = null, clockT = 0, soonT = 0, lock = null, pending = false
 let curName = '', baseTitle = '', shownTitle = '', askedTitle = '', popped = null, fsMine = false, titleObs = null;
 // motion: when the session on now started (the wind-up), whether one was on at the last redraw, the last-minute
 // stage the dial was drawn in, and hours waiting to land in Today's goal
-let windAt = 0, prevLive = null, lastK = '', landQ = null, floodUntil = 0;
+let windAt = 0, prevLive = null, lastK = '', landQ = null, floodUntil = 0, duskC = '';
 
 export const isOpen = () => !!el;
 
@@ -271,6 +272,8 @@ function nowLine(B) {
 function screen() {
   const M = model(), P = pick(M), B = blockState(M), S = studyPlan(M, B), R = todayRun(M), run = timer.running(), on = live(), s = timer.state(), fs = !!document.fullscreenElement;
   blockKey = (B.cur ? B.cur.label : '') + '|' + (B.next ? B.next.label : '');
+  // the paper's colour tints the dusk that gathers at the edges during a session (timer.js sets how deep)
+  duskC = on && s.deep && s.focus && s.focus.kind === 'subject' ? label(M, s.focus).c : '';
   curName = on ? (s.deep ? label(M, s.focus).name : timer.MODES[s.mode].label) : '';
   // while a session is on, a hairline along the bottom of the top bar fills up with it (timer.js moves it each second)
   const lc = on && !timer.MODES[s.mode].focus ? 'var(--good-mark)' : on && s.deep ? label(M, s.focus).c : 'var(--ink)', bar = on ? html`<span class="hy-prog${run ? '' : ' paused'}" aria-hidden="true"><b data-timer-bar style="${'transform:scaleX(' + (1 - timer.remaining() / s.dur).toFixed(4) + ');--c:' + (lc.indexOf('--ink') >= 0 ? 'var(--ink)' : lc)}"></b></span>` : '';
@@ -300,6 +303,7 @@ function render() {
   const chip = el.querySelector('[data-sess-chip]'), chipAt = chip ? chip.getBoundingClientRect() : null, chipTxt = chip ? chip.textContent : '';
   lastK = lastKey();
   el.innerHTML = String(screen());
+  if (duskC) el.style.setProperty('--dusk-c', duskC); else el.style.removeProperty('--dusk-c');
   el.scrollTop = top;
   el.querySelectorAll('[data-scroll]').forEach((n) => { if (sc[n.dataset.scroll]) n.scrollTop = sc[n.dataset.scroll]; });
   // focus stays on the same control; when it's gone (Start became Pause), on the one that took its place
@@ -373,7 +377,7 @@ function tryLand() {
     g.className = 'chip ink hy-ghost'; g.textContent = q.txt; g.setAttribute('aria-hidden', 'true');
     g.style.cssText = 'left:' + q.at.left + 'px;top:' + q.at.top + 'px';
     document.body.append(g);
-    try { g.animate([{ transform: 'none', opacity: 1 }, { transform: 'translate(' + (to.left - q.at.left) + 'px,' + (to.top + to.height / 2 - q.at.top - q.at.height / 2) + 'px) scale(.5)', opacity: 0 }], { duration: 560, easing: 'cubic-bezier(.5,0,.75,.4)', fill: 'forwards' }); } catch (e) { /* no animations */ }
+    try { g.animate([{ transform: 'none', opacity: 1 }, { transform: 'translate(' + (to.left - q.at.left) + 'px,' + (to.top + to.height / 2 - q.at.top - q.at.height / 2) + 'px) scale(.5)', opacity: 0 }], { duration: 560, easing: EASE_IN, fill: 'forwards' }); } catch (e) { /* no animations */ }
     setTimeout(() => g.remove(), 620);
     delay = 520;
   }
@@ -401,7 +405,7 @@ function landBlocks(bar, a, b, delay) {
     blk.append(s);
     fill.style.width = w0.toFixed(1) + '%';
     const d = delay + k++ * 140;
-    setTimeout(() => { if (fill.isConnected) { fill.style.transition = 'width .6s cubic-bezier(.3,.9,.3,1)'; fill.style.width = w1.toFixed(1) + '%'; } }, d);
+    setTimeout(() => { if (fill.isConnected) { fill.style.transition = 'width .6s ' + EASE; fill.style.width = w1.toFixed(1) + '%'; } }, d);
     setTimeout(() => s.remove(), d + 700);
   });
 }
@@ -464,6 +468,7 @@ export function open() {
   prevFocus = document.activeElement;
   el = document.createElement('div');
   el.className = 'hyper intro'; el.id = 'hyper'; el.tabIndex = -1;
+  el.setAttribute('data-timer-dusk', '');
   popped = null; prevLive = null; landQ = null; windAt = 0;
   setTimeout(() => { if (el) el.classList.remove('intro'); }, 1300);   // the cards rise in once, on opening (and the rings draw, the dots pop in)
   el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Hyper study mode');

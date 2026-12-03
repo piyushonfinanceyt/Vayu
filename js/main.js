@@ -2,6 +2,7 @@
    data binding for plan records (data-bind="sec|id|field|type"), keyboard shortcuts, live countdown seconds,
    XP / level / badge celebrations, the voice (voice.js: greeting, daily briefing, praise; Brief me · V) and
    Hyper study mode (hyper.js: one full screen with the timer, subjects, today and the days left · H, or P). */
+import './motion.js';
 import * as store from './store.js';
 import { model } from './model.js';
 import { $, $$, esc, plural, todayStr, debounce, isDate, addDays, now, nowMin } from './util.js';
@@ -30,6 +31,7 @@ import { openTalk } from './talk.js';
 import * as hyper from './hyper.js';
 import * as feel from './feel.js';
 import * as wins from './wins.js';
+import * as dayclose from './dayclose.js';
 
 // ---------- global actions (views add their own in `actions`) ----------
 const toggleTheme = () => { setTheme(resolvedTheme() === 'dark' ? 'light' : 'dark'); renderSoon(); toast((resolvedTheme() === 'dark' ? 'Dark' : 'Light') + ' theme', { icon: resolvedTheme() === 'dark' ? 'moon' : 'sun', ms: 1400 }); };
@@ -274,8 +276,9 @@ async function boot() {
   let kind;
   try { kind = await store.init(); }
   catch (e) { console.error(e); $('#main').innerHTML = '<div class="banner">' + esc('Couldn’t open your data: ' + e.message) + '</div>'; return; }
-  store.subscribe((info) => { if (info && info.coll === '*') quiet = true; renderSoon(); celebrate(); widgets.refresh(); wins.check(info); });
+  store.subscribe((info) => { if (info && info.coll === '*') quiet = true; renderSoon(); celebrate(); widgets.refresh(); wins.check(info); dayclose.check(info); });
   wins.check({ coll: '*' });   // the starting point: nothing already done stamps
+  dayclose.check({ coll: '*' });
   window.addEventListener('hashchange', () => onRoute().then(deepAction));
   if (!location.hash) history.replaceState(null, '', location.pathname + location.search + '#/dashboard');
   await onRoute();

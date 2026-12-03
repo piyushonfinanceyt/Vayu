@@ -97,11 +97,11 @@ function statsRow(M) {
 }
 
 export default {
-  head(M, q) { const date = pickDate(M, q); return { title: 'Daily Log', actions: raw((date !== M.t ? '<a class="btn" href="#/log">' + icon('calendar') + 'Today</a>' : '') + (M.dayByDate[date] ? '<a class="btn" href="#/study-plan?date=' + date + '">' + icon('calcheck') + 'Plan for this day</a>' : '')) }; },
+  head(M, q) { const date = pickDate(M, q); return { title: 'Daily Log', actions: raw((date !== M.t ? '<a class="btn" href="#/log">' + icon('calendar') + 'Today</a>' : '') + (M.dayByDate[date] ? '<a class="btn" href="#/study-plan?date=' + date + '" data-morph-from="day-' + date + '">' + icon('calcheck') + 'Plan for this day</a>' : '')) }; },
   render(M, q) {
     const date = pickDate(M, q), d = M.dayByDate[date];
     cur = date;
-    const nav = html`<section class="card daynav"><a class="icon-btn" href="#/log?date=${addDays(date, -1)}" aria-label="Previous day">${icon('chevL')}</a>
+    const nav = html`<section class="card daynav" data-morph="day-${date}"><a class="icon-btn" href="#/log?date=${addDays(date, -1)}" aria-label="Previous day">${icon('chevL')}</a>
       <div class="dn"><b>${fmtDL(date)}</b><span>${d ? d.label + ' · ' + typeName(d.type) + ' · ' : ''}${date === M.t ? 'today' : plural(diff(date, M.t), 'day') + ' ago'}</span></div>
       <a class="icon-btn" href="#/log?date=${addDays(date, 1)}" ${raw(date >= M.t ? 'aria-disabled="true" tabindex="-1"' : '')} aria-label="Next day">${icon('chevR')}</a>
       <input type="date" class="in sm" data-nav-date="log" max="${M.t}" value="${date}" aria-label="Pick a day">${d && d.rec.status ? dayStatusChip(d.rec.status) : ''}</section>`;
