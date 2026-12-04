@@ -200,8 +200,10 @@ function summary(M, split) {
     say = plural(d, 'day') + ', ' + plural(h, 'hour') + ' and ' + plural(m, 'minute') + ' to Paper ' + P.num;
   }
   const when = X ? fmtD(X.date) + ' · ' + fmtClock(at.getHours() * 60 + at.getMinutes()) : '';
-  // on the board, a thin amber line sweeps along the bottom of the card once a minute, in step with the seconds
-  const cd = html`<div class="tile hero ds-cd ${finalOn(M) ? 'final' : ''}" role="group" aria-label="${X ? 'Countdown to Paper ' + P.num : 'The six papers'}" style="${B ? '--sweep:-' + (59 - sec) + 's' : ''}">
+  // on the board, a thin amber line sweeps along the bottom of the card once a minute, in step with the seconds;
+  // --cd-p is how far through the journey you are (0–1), for Winter Arc's arc (views.css)
+  const cdP = M.journey ? clamp01(M.journey.elapsed || 0) : 0;
+  const cd = html`<div class="tile hero ds-cd ${finalOn(M) ? 'final' : ''}" role="group" aria-label="${X ? 'Countdown to Paper ' + P.num : 'The six papers'}" style="${'--cd-p:' + cdP.toFixed(3) + (B ? ';--sweep:-' + (59 - sec) + 's' : '')}">
     <span class="lbl ds-cd-top"><span class="cd-k">${icon('cap')}${X ? 'Paper ' + P.num + ' · ' + X.w.short : 'The six papers'}</span><span class="cd-when">${when}</span></span>
     <div class="cd-in">
       <span class="ds-cd-main" role="timer" aria-live="off" aria-label="${say}" ${raw(X ? 'data-cd-at="' + at.getTime() + '"' : '')}>${big}${clock}</span>

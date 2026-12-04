@@ -33,10 +33,10 @@ export const PALETTES = [
   { id: 'granite', name: 'Granite', sub: 'Pink, buttercream and blue', light: '#fff1db', dark: '#13172a', swatch: ['#ef5a6f', '#fff1db', '#536493'] },
   { id: 'hall', name: 'Exam hall board', sub: 'Graphite and amber, flip-board countdown', light: '#e9e7e2', dark: '#0f1113', swatch: ['#17191c', '#e9e7e2', '#f2a33a'] },
   { id: 'dawn', name: 'Dawn to night', sub: 'Follows the clock: sand, white, dusk, night', light: '#f6ebdd', dark: '#12152a', swatch: ['#f6ebdd', '#ebe8f4', '#232a4a'] },
-  // themes with motion of their own (views.css): the red pen, falling snow, wind and rain
+  // themes with motion of their own (views.css): the red pen, the journey arc and snow, the wind
   { id: 'ledger', name: 'Ledger', sub: 'Account-book paper, green ink, red pen', light: '#f3efe2', dark: '#0f1612', swatch: ['#1f4d3a', '#f3efe2', '#b3261e'] },
-  { id: 'winter', name: 'Winter Arc', sub: 'Ice and navy, with falling snow', light: '#e9eff5', dark: '#0a1019', swatch: ['#0f2440', '#e9eff5', '#2b6cb0'] },
-  { id: 'monsoon', name: 'Monsoon', sub: 'Rain slate and wet leaf, with wind and rain', light: '#e6e9e7', dark: '#0d1112', swatch: ['#3a4a55', '#e6e9e7', '#2f6b4f'] }
+  { id: 'winter', name: 'Winter Arc', sub: 'Ice and navy, snow and a journey arc', light: '#e9eff5', dark: '#0a1019', swatch: ['#0f2440', '#e9eff5', '#2b6cb0'] },
+  { id: 'monsoon', name: 'Monsoon', sub: 'Rain slate and wet leaf, with flowing wind', light: '#e6e9e7', dark: '#0d1112', swatch: ['#3a4a55', '#e6e9e7', '#2f6b4f'] }
 ];
 // the browser bar under Dawn to night: the page colour of the phase
 const DAWN_BAR = { morning: ['#f6ebdd', '#1a140f'], day: ['#f4f4f0', '#0e1413'], evening: ['#ebe8f4', '#12152a'], night: ['#dfe1ea', '#08090f'] };

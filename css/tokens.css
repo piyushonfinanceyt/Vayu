@@ -248,8 +248,8 @@
   --hero: #d9d7e6; --on-hero: #151726; --on-hero-2: #525770; --hero-track: #bdbbd0;
 }
 
-/* Ledger: account-book paper, ledger-green ink and the red pen. Ruled page; on opening a page the red pen
-   underlines each card title and the countdown gets an accountant's double rule (views.css). */
+/* Ledger: account-book paper, ledger-green ink and the red pen. Ruled page; cards are written in, the red pen
+   underlines the titles and the countdown is ruled off with a double rule (views.css). */
 :root[data-palette="ledger"] {
   --bg: #f3efe2; --surface: #fffdf6; --soft: #e8e2cf; --soft-2: #f8f4e8;
   --ink: #1a2a22; --ink-2: #3c4a42; --ink-3: #56605a; --ink-4: #9c9c8a;
@@ -264,8 +264,8 @@
   --brand: #e8675c; --on-brand: #2a0705; --on-brand-2: #3d0d09;
   --hero: #f1ecdc; --on-hero: #1a2a22; --on-hero-2: #4a5a50; --hero-track: #d6d0bd;
 }
-/* Winter Arc: ice, glacier blue and navy. Slow snow falls behind the cards, cards clear in from frost and an ice
-   sheen glides across the countdown (views.css). */
+/* Winter Arc: ice, glacier blue and navy. A few flakes fall behind the cards, a hairline arc on the countdown draws
+   how far you are through the journey, and a glint of ice crosses it (views.css). */
 :root[data-palette="winter"] {
   --bg: #e9eff5; --surface: #ffffff; --soft: #dbe4ee; --soft-2: #f2f6fa;
   --ink: #0f1a2a; --ink-2: #34435a; --ink-3: #4f5d73; --ink-4: #93a0b2;
@@ -280,8 +280,8 @@
   --brand: #7fb8ec; --on-brand: #0a1a2c; --on-brand-2: #17304d;
   --hero: #eaf1f8; --on-hero: #0f1a2a; --on-hero-2: #44546b; --hero-track: #cbd7e4;
 }
-/* Monsoon: rain slate and wet leaf (Vayu is the wind). A light shower passes behind the cards, cards blow in on a
-   gust and wind lines stream across the countdown (views.css). */
+/* Monsoon: rain slate and wet leaf (Vayu is the wind). Faint streamlines drift behind the cards and two gusts
+   travel across the countdown (views.css). */
 :root[data-palette="monsoon"] {
   --bg: #e6e9e7; --surface: #fbfcfb; --soft: #d9dfdc; --soft-2: #f0f3f1;
   --ink: #141b19; --ink-2: #39443f; --ink-3: #535f59; --ink-4: #959e99;

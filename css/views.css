@@ -102,102 +102,107 @@
 @media (prefers-reduced-motion: reduce) { :root[data-palette="hall"] .ds-cd::after { display: none; } }
 
 /* ---------- themes with motion (tokens.css, prefs.js) ----------
-   Each moves in its own way: Ledger only when a page opens (the red pen); Winter Arc and Monsoon also have a quiet layer
-   behind the cards (snow, a passing shower) and a loop on the countdown. The layers sit under every card and overlay
-   (z-index -1 under the page, which has no stacking context of its own), never take a tap, and only move transform and
-   opacity. With "reduce motion" the layers and loops are gone and everything else simply appears. */
+   Minimal motion graphics: one idea per theme, drawn in hairlines, each moving along one axis on slow, eased loops.
+   Ledger writes (the red pen, a double rule); Winter Arc draws an arc of your journey and lets a few flakes fall;
+   Monsoon is the wind (Vayu): faint streamlines drift behind the cards and two gusts travel across the countdown.
+   Page layers sit under every card (z-index -1 under the page, which has no stacking context of its own), never take a
+   tap and only move transform and opacity; card graphics sit behind the figures. With "reduce motion" nothing moves:
+   the arc and the lines are simply there. */
 
-/* Ledger: ruled account-book paper. On opening a page the red pen underlines the greeting and each card title, the
-   countdown gets an accountant's double rule under the total, and the cards are laid down like sheets of paper. */
-:root[data-palette="ledger"] body { background-image: repeating-linear-gradient(to bottom, transparent 0 31px, color-mix(in srgb, var(--line-2) 50%, transparent) 31px 32px); }
-:root[data-palette="ledger"][data-theme="dark"] body { background-image: repeating-linear-gradient(to bottom, transparent 0 31px, color-mix(in srgb, var(--line) 75%, transparent) 31px 32px); }
+/* Ledger: ruled paper. Opening a page, each card is written in from the left, the red pen underlines the greeting and
+   the card titles, and the countdown is ruled off like a total: one line, then the second. */
+:root[data-palette="ledger"] body { background-image: repeating-linear-gradient(to bottom, transparent 0 31px, color-mix(in srgb, var(--line-2) 38%, transparent) 31px 32px); }
+:root[data-palette="ledger"][data-theme="dark"] body { background-image: repeating-linear-gradient(to bottom, transparent 0 31px, color-mix(in srgb, var(--line) 60%, transparent) 31px 32px); }
 :root[data-palette="ledger"] :is(.page-head h1, .card-head h2) { position: relative; }
 :root[data-palette="ledger"] .page-head h1::after { content: ''; position: absolute; left: 2px; bottom: -6px; width: 2.4em; height: 3px; border-radius: 3px; background: var(--brand); transform: rotate(-1deg); transform-origin: left; pointer-events: none; }
-:root[data-palette="ledger"] .card-head h2::after { content: ''; position: absolute; left: 0; bottom: -3px; width: 28px; height: 2px; border-radius: 2px; background: var(--brand); transform-origin: left; pointer-events: none; }
+:root[data-palette="ledger"] .card-head h2::after { content: ''; position: absolute; left: 0; bottom: -3px; width: 24px; height: 2px; border-radius: 2px; background: var(--brand); transform-origin: left; pointer-events: none; }
 :root[data-palette="ledger"] .card.hero .card-head h2::after { background: var(--on-hero-2); }
 :root[data-palette="ledger"] .ds-cd .cd-big { position: relative; }
-:root[data-palette="ledger"] .ds-cd .cd-big::after { content: ''; position: absolute; left: 0; right: 0; bottom: -11px; height: 5px; border-top: 1.5px solid; border-bottom: 1.5px solid; border-color: color-mix(in srgb, var(--on-hero) 55%, transparent); transform-origin: left; pointer-events: none; }
+:root[data-palette="ledger"] .ds-cd .cd-big::after { content: ''; position: absolute; left: 0; right: 0; bottom: -11px; height: 5px; pointer-events: none;
+  background: linear-gradient(var(--rule), var(--rule)) 0 0 / 100% 1.5px no-repeat, linear-gradient(var(--rule), var(--rule)) 0 100% / 100% 1.5px no-repeat;
+  --rule: color-mix(in srgb, var(--on-hero) 55%, transparent); }
 :root[data-palette="ledger"] .page-head:has(+ .page.anim) h1::after { animation: ledger-pen-tilt .6s var(--ease) .3s both; }
-:root[data-palette="ledger"] .anim .card-head h2::after { animation: ledger-pen .5s var(--ease) .42s both; }
-:root[data-palette="ledger"] .anim .ds-cd .cd-big::after { animation: ledger-pen .75s var(--ease-io) .55s both; }
-:root[data-palette="ledger"] .anim :is(.card, .tile) { animation-name: ledger-lay; }
+:root[data-palette="ledger"] .anim .card-head h2::after { animation: ledger-pen .45s var(--ease) .5s both; }
+:root[data-palette="ledger"] .anim .ds-cd .cd-big::after { animation: ledger-rule 1s var(--ease-io) .6s both; }
+:root[data-palette="ledger"] .anim :is(.card, .tile) { animation-name: ledger-write; animation-duration: .6s; animation-timing-function: var(--ease-io); animation-fill-mode: backwards; }
 :root[data-palette="ledger"] .anim :is(.rv, .rv .tile) { animation: none; }
 @keyframes ledger-pen { from { transform: scaleX(0); } }
 @keyframes ledger-pen-tilt { from { transform: rotate(-1deg) scaleX(0); } }
-@keyframes ledger-lay { from { opacity: 0; transform: translateY(12px) rotate(-.6deg); } to { opacity: 1; transform: none; } }
+@keyframes ledger-rule { 0% { background-size: 0% 1.5px, 0% 1.5px; } 55% { background-size: 100% 1.5px, 0% 1.5px; } 100% { background-size: 100% 1.5px, 100% 1.5px; } }
+@keyframes ledger-write { from { opacity: .3; clip-path: inset(0 100% 0 0 round var(--r-card)); } to { opacity: 1; clip-path: inset(0 0 0 0 round var(--r-card)); } }
 
-/* Winter Arc: snow falls slowly behind the cards in two depths (near flakes larger and quicker), drifting a little
-   sideways; cards clear in from frost; an ice sheen glides across the countdown every 9 seconds. */
+/* Winter Arc: a few flakes fall slowly in two depths, drifting a little; cards clear in from frost. On the countdown a
+   hairline arc rises from the bottom-right corner to how far you are through the journey (Day N of the journey, --cd-p
+   from dashboard.js): on opening the page a bead of light draws it and fades as it lands, so at rest it's just the line.
+   A thin glint of ice crosses the card now and then. */
+@property --arc { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+@property --bead { syntax: '<number>'; inherits: false; initial-value: 0; }
 :root[data-palette="winter"] body::before, :root[data-palette="winter"] body::after {
   content: ''; position: fixed; z-index: -1; left: -40px; right: -40px; top: calc(-1 * var(--tile)); height: calc(100vh + var(--tile));
   pointer-events: none; will-change: transform; background-size: var(--tile) var(--tile);
-  --fl: #ffffff; --rim: rgba(43, 108, 176, .2);
+  --fl: rgba(255, 255, 255, .95); --rim: rgba(43, 108, 176, .16);
 }
-:root[data-palette="winter"][data-theme="dark"] body::before, :root[data-palette="winter"][data-theme="dark"] body::after { --fl: rgba(234, 241, 248, .55); --rim: transparent; }
+:root[data-palette="winter"][data-theme="dark"] body::before, :root[data-palette="winter"][data-theme="dark"] body::after { --fl: rgba(234, 241, 248, .5); --rim: transparent; }
 :root[data-palette="winter"] body::before {
-  --tile: 320px; animation: winter-snow 48s linear infinite;
+  --tile: 380px; animation: winter-snow 64s linear infinite;
   background-image:
-    radial-gradient(circle at 34px 46px, var(--fl) 0 2.2px, var(--rim) 2.6px, transparent 3.2px),
-    radial-gradient(circle at 142px 18px, var(--fl) 0 1.6px, var(--rim) 2px, transparent 2.6px),
-    radial-gradient(circle at 250px 96px, var(--fl) 0 2.6px, var(--rim) 3px, transparent 3.6px),
-    radial-gradient(circle at 88px 170px, var(--fl) 0 1.8px, var(--rim) 2.2px, transparent 2.8px),
-    radial-gradient(circle at 206px 214px, var(--fl) 0 2.2px, var(--rim) 2.6px, transparent 3.2px),
-    radial-gradient(circle at 296px 262px, var(--fl) 0 1.6px, var(--rim) 2px, transparent 2.6px),
-    radial-gradient(circle at 20px 288px, var(--fl) 0 2px, var(--rim) 2.4px, transparent 3px);
+    radial-gradient(circle at 40px 60px, var(--fl) 0 1.8px, var(--rim) 2.4px, transparent 3.4px),
+    radial-gradient(circle at 250px 130px, var(--fl) 0 2.2px, var(--rim) 2.8px, transparent 3.8px),
+    radial-gradient(circle at 150px 250px, var(--fl) 0 1.6px, var(--rim) 2.2px, transparent 3.2px),
+    radial-gradient(circle at 330px 330px, var(--fl) 0 1.9px, var(--rim) 2.5px, transparent 3.5px);
 }
 :root[data-palette="winter"] body::after {
-  --tile: 200px; opacity: .7; animation: winter-snow 34s linear -9s infinite;
+  --tile: 260px; opacity: .55; animation: winter-snow 44s linear -12s infinite;
   background-image:
-    radial-gradient(circle at 26px 24px, var(--fl) 0 1.2px, transparent 1.8px),
-    radial-gradient(circle at 118px 64px, var(--fl) 0 1px, transparent 1.6px),
-    radial-gradient(circle at 170px 132px, var(--fl) 0 1.3px, transparent 1.9px),
-    radial-gradient(circle at 64px 112px, var(--fl) 0 1px, transparent 1.6px),
-    radial-gradient(circle at 92px 180px, var(--fl) 0 1.2px, transparent 1.8px);
+    radial-gradient(circle at 60px 40px, var(--fl) 0 1px, transparent 1.7px),
+    radial-gradient(circle at 190px 120px, var(--fl) 0 1.2px, transparent 1.9px),
+    radial-gradient(circle at 110px 210px, var(--fl) 0 .9px, transparent 1.6px);
 }
-@keyframes winter-snow { 0% { transform: translate(0, 0); } 50% { transform: translate(18px, calc(var(--tile) / 2)); } 100% { transform: translate(0, var(--tile)); } }
-:root[data-palette="winter"] .anim :is(.card, .tile) { animation-name: winter-frost; }
+@keyframes winter-snow { 0% { transform: translate(0, 0); } 50% { transform: translate(16px, calc(var(--tile) / 2)); } 100% { transform: translate(0, var(--tile)); } }
+:root[data-palette="winter"] .anim :is(.card, .tile) { animation-name: winter-frost; animation-duration: .6s; }
 :root[data-palette="winter"] .anim :is(.rv, .rv .tile) { animation: none; }
-@keyframes winter-frost { from { opacity: 0; filter: blur(6px); transform: translateY(8px) scale(.985); } to { opacity: 1; filter: none; transform: none; } }
-:root[data-palette="winter"] .ds-cd { overflow: hidden; overflow: clip; isolation: isolate; }
-:root[data-palette="winter"] .ds-cd::after { content: ''; position: absolute; z-index: -1; inset: 0; pointer-events: none; transform: translateX(-100%); animation: winter-sheen 9s var(--ease-io) 1.4s infinite;
-  background: linear-gradient(110deg, transparent 32%, rgba(255, 255, 255, .1) 44%, rgba(255, 255, 255, .22) 50%, rgba(255, 255, 255, .1) 56%, transparent 68%); }
-:root[data-palette="winter"][data-theme="dark"] .ds-cd::after { background: linear-gradient(110deg, transparent 32%, rgba(127, 184, 236, .16) 44%, rgba(127, 184, 236, .32) 50%, rgba(127, 184, 236, .16) 56%, transparent 68%); }
-@keyframes winter-sheen { 0% { transform: translateX(-100%); } 20%, 100% { transform: translateX(100%); } }
-
-/* Monsoon (Vayu is the wind): a light shower passes behind the cards (slanting rain that comes and goes over about half a
-   minute); cards blow in on a gust and settle on a spring; wind lines stream across the countdown every 7 seconds. */
-:root[data-palette="monsoon"] body::before {
-  content: ''; position: fixed; z-index: -1; left: -30vw; right: -30vw; top: -520px; height: calc(100vh + 1040px);
-  pointer-events: none; will-change: transform, opacity;
-  --dr: color-mix(in srgb, var(--ink-3) 34%, transparent);
-  background-size: 180px 240px;
+@keyframes winter-frost { from { opacity: 0; filter: blur(4px); transform: translateY(6px); } to { opacity: 1; filter: none; transform: none; } }
+:root[data-palette="winter"] .ds-cd { overflow: hidden; overflow: clip; isolation: isolate;
+  --r: 216px; --arc: calc(var(--cd-p, 0) * 90deg);
+  --arc-on: color-mix(in srgb, var(--on-hero) 46%, transparent); --arc-off: color-mix(in srgb, var(--on-hero) 11%, transparent);
+  background-color: var(--hero);
   background-image:
-    radial-gradient(1px 15px at 22px 34px, var(--dr), transparent),
-    radial-gradient(1px 11px at 96px 12px, var(--dr), transparent),
-    radial-gradient(1px 18px at 150px 120px, var(--dr), transparent),
-    radial-gradient(1px 12px at 58px 160px, var(--dr), transparent),
-    radial-gradient(1px 14px at 128px 214px, var(--dr), transparent);
-  animation: monsoon-rain 2.2s linear infinite, monsoon-shower 28s ease-in-out infinite;
+    radial-gradient(circle at 100% 100%, var(--hero) calc(var(--r) - 1.1px), transparent calc(var(--r) - .3px) calc(var(--r) + .3px), var(--hero) calc(var(--r) + 1.1px)),
+    conic-gradient(from 270deg at 100% 100%, var(--arc-on) 0 var(--arc), var(--arc-off) 0); }
+@supports (width: calc(1px * cos(0deg))) {
+  :root[data-palette="winter"] .ds-cd { background-image:
+    radial-gradient(circle at calc(100% - var(--r) * cos(var(--arc))) calc(100% - var(--r) * sin(var(--arc))), color-mix(in srgb, var(--on-hero) calc(var(--bead) * 100%), transparent) 0 2.2px, color-mix(in srgb, var(--on-hero) calc(var(--bead) * 18%), transparent) 3px 5.5px, transparent 6.5px),
+    radial-gradient(circle at 100% 100%, var(--hero) calc(var(--r) - 1.1px), transparent calc(var(--r) - .3px) calc(var(--r) + .3px), var(--hero) calc(var(--r) + 1.1px)),
+    conic-gradient(from 270deg at 100% 100%, var(--arc-on) 0 var(--arc), var(--arc-off) 0); }
 }
-:root[data-palette="monsoon"][data-theme="dark"] body::before { --dr: color-mix(in srgb, var(--ink-2) 26%, transparent); }
-@keyframes monsoon-rain { from { transform: rotate(-14deg) translateY(0); } to { transform: rotate(-14deg) translateY(240px); } }
-@keyframes monsoon-shower { 0%, 100% { opacity: 0; } 14%, 52% { opacity: 1; } 68% { opacity: 0; } }
-:root[data-palette="monsoon"] .anim :is(.card, .tile) { animation-name: monsoon-gust-in; animation-duration: .7s; animation-timing-function: var(--spring); }
+:root[data-palette="winter"] .anim .ds-cd { animation-name: winter-frost, winter-arc; animation-duration: .6s, 1.8s; animation-delay: 0s, .35s; animation-timing-function: var(--ease), var(--ease-io); animation-fill-mode: both; }
+@keyframes winter-arc { from { --arc: 0deg; --bead: 1; } 82% { --bead: 1; } to { --bead: 0; } }
+:root[data-palette="winter"] .ds-cd::after { content: ''; position: absolute; z-index: -1; inset: -20% 0; pointer-events: none; transform: translateX(-120%) skewX(-18deg); animation: winter-glint 11s var(--ease-io) 2.4s infinite;
+  background: linear-gradient(90deg, transparent calc(50% - 14px), color-mix(in srgb, #fff 10%, transparent) calc(50% - 4px), color-mix(in srgb, #fff 55%, transparent) 50%, color-mix(in srgb, #fff 10%, transparent) calc(50% + 4px), transparent calc(50% + 14px)); }
+:root[data-palette="winter"][data-theme="dark"] .ds-cd::after { background: linear-gradient(90deg, transparent calc(50% - 14px), rgba(43, 108, 176, .1) calc(50% - 4px), rgba(43, 108, 176, .45) 50%, rgba(43, 108, 176, .1) calc(50% + 4px), transparent calc(50% + 14px)); }
+@keyframes winter-glint { 0% { transform: translateX(-60%) skewX(-18deg); opacity: 0; } 3% { opacity: 1; } 16% { transform: translateX(60%) skewX(-18deg); opacity: 1; } 18%, 100% { transform: translateX(60%) skewX(-18deg); opacity: 0; } }
+
+/* Monsoon (Vayu is the wind): faint streamlines drift across the page behind the cards, breathing in and out over a
+   minute; cards come in on a breeze and settle on a spring; on the countdown two gusts travel along gentle curves,
+   every 8 seconds. */
+:root[data-palette="monsoon"] body::before {
+  content: ''; position: fixed; z-index: -1; left: 0; top: 0; width: calc(100vw + 1440px); height: 100vh; pointer-events: none; will-change: transform, opacity;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1440' height='900' viewBox='0 0 1440 900'%3E%3Cg fill='none' stroke='%23141b19' stroke-opacity='.13' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M0,170.0 L24,172.3 L48,174.6 L72,176.8 L96,178.9 L120,181.0 L144,182.9 L168,184.7 L192,186.3 L216,187.8 L240,189.1 L264,190.1 L288,190.9 L312,191.5 L336,191.9 L360,192.0 L384,191.9 L408,191.5 L432,190.9 L456,190.1 L480,189.1 L504,187.8 L528,186.3 L552,184.7 L576,182.9 L600,181.0 L624,178.9 L648,176.8 L672,174.6 L696,172.3 L720,170.0 L744,167.7 L768,165.4 L792,163.2 L816,161.1 L840,159.0 L864,157.1 L888,155.3 L912,153.7 L936,152.2 L960,150.9 L984,149.9 L1008,149.1 L1032,148.5 L1056,148.1 L1080,148.0 L1104,148.1 L1128,148.5 L1152,149.1 L1176,149.9 L1200,150.9 L1224,152.2 L1248,153.7 L1272,155.3 L1296,157.1 L1320,159.0 L1344,161.1 L1368,163.2 L1392,165.4 L1416,167.7 L1440,170.0' stroke-width='1.2'/%3E%3Cpath d='M0,209.0 L24,209.8 L48,210.0 L72,209.5 L96,208.5 L120,206.9 L144,204.9 L168,202.4 L192,199.7 L216,196.8 L240,193.9 L264,191.0 L288,188.4 L312,186.1 L336,184.3 L360,183.0 L384,182.2 L408,182.0 L432,182.5 L456,183.5 L480,185.1 L504,187.1 L528,189.6 L552,192.3 L576,195.2 L600,198.1 L624,201.0 L648,203.6 L672,205.9 L696,207.7 L720,209.0 L744,209.8 L768,210.0 L792,209.5 L816,208.5 L840,206.9 L864,204.9 L888,202.4 L912,199.7 L936,196.8 L960,193.9 L984,191.0 L1008,188.4 L1032,186.1 L1056,184.3 L1080,183.0 L1104,182.2 L1128,182.0 L1152,182.5 L1176,183.5 L1200,185.1 L1224,187.1 L1248,189.6 L1272,192.3 L1296,195.2 L1320,198.1 L1344,201.0 L1368,203.6 L1392,205.9 L1416,207.7 L1440,209.0' stroke-width='0.8'/%3E%3Cpath d='M0,492.4 L24,490.9 L48,489.2 L72,487.3 L96,485.2 L120,482.9 L144,480.4 L168,477.9 L192,475.3 L216,472.6 L240,469.9 L264,467.1 L288,464.5 L312,461.8 L336,459.3 L360,456.9 L384,454.6 L408,452.5 L432,450.6 L456,448.9 L480,447.4 L504,446.2 L528,445.2 L552,444.5 L576,444.1 L600,444.0 L624,444.2 L648,444.6 L672,445.3 L696,446.3 L720,447.6 L744,449.1 L768,450.8 L792,452.7 L816,454.8 L840,457.1 L864,459.6 L888,462.1 L912,464.7 L936,467.4 L960,470.1 L984,472.9 L1008,475.5 L1032,478.2 L1056,480.7 L1080,483.1 L1104,485.4 L1128,487.5 L1152,489.4 L1176,491.1 L1200,492.6 L1224,493.8 L1248,494.8 L1272,495.5 L1296,495.9 L1320,496.0 L1344,495.8 L1368,495.4 L1392,494.7 L1416,493.7 L1440,492.4' stroke-width='1.2'/%3E%3Cpath d='M0,687.9 L24,686.0 L48,684.7 L72,684.1 L96,684.1 L120,684.9 L144,686.3 L168,688.3 L192,690.9 L216,693.8 L240,697.0 L264,700.3 L288,703.6 L312,706.8 L336,709.7 L360,712.1 L384,714.0 L408,715.3 L432,715.9 L456,715.9 L480,715.1 L504,713.7 L528,711.7 L552,709.1 L576,706.2 L600,703.0 L624,699.7 L648,696.4 L672,693.2 L696,690.3 L720,687.9 L744,686.0 L768,684.7 L792,684.1 L816,684.1 L840,684.9 L864,686.3 L888,688.3 L912,690.9 L936,693.8 L960,697.0 L984,700.3 L1008,703.6 L1032,706.8 L1056,709.7 L1080,712.1 L1104,714.0 L1128,715.3 L1152,715.9 L1176,715.9 L1200,715.1 L1224,713.7 L1248,711.7 L1272,709.1 L1296,706.2 L1320,703.0 L1344,699.7 L1368,696.4 L1392,693.2 L1416,690.3 L1440,687.9' stroke-width='0.9'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 1440px 900px repeat;
+  animation: monsoon-drift 96s linear infinite, monsoon-breathe 60s ease-in-out infinite;
+}
+:root[data-palette="monsoon"][data-theme="dark"] body::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1440' height='900' viewBox='0 0 1440 900'%3E%3Cg fill='none' stroke='%23e8eeec' stroke-opacity='.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M0,170.0 L24,172.3 L48,174.6 L72,176.8 L96,178.9 L120,181.0 L144,182.9 L168,184.7 L192,186.3 L216,187.8 L240,189.1 L264,190.1 L288,190.9 L312,191.5 L336,191.9 L360,192.0 L384,191.9 L408,191.5 L432,190.9 L456,190.1 L480,189.1 L504,187.8 L528,186.3 L552,184.7 L576,182.9 L600,181.0 L624,178.9 L648,176.8 L672,174.6 L696,172.3 L720,170.0 L744,167.7 L768,165.4 L792,163.2 L816,161.1 L840,159.0 L864,157.1 L888,155.3 L912,153.7 L936,152.2 L960,150.9 L984,149.9 L1008,149.1 L1032,148.5 L1056,148.1 L1080,148.0 L1104,148.1 L1128,148.5 L1152,149.1 L1176,149.9 L1200,150.9 L1224,152.2 L1248,153.7 L1272,155.3 L1296,157.1 L1320,159.0 L1344,161.1 L1368,163.2 L1392,165.4 L1416,167.7 L1440,170.0' stroke-width='1.2'/%3E%3Cpath d='M0,209.0 L24,209.8 L48,210.0 L72,209.5 L96,208.5 L120,206.9 L144,204.9 L168,202.4 L192,199.7 L216,196.8 L240,193.9 L264,191.0 L288,188.4 L312,186.1 L336,184.3 L360,183.0 L384,182.2 L408,182.0 L432,182.5 L456,183.5 L480,185.1 L504,187.1 L528,189.6 L552,192.3 L576,195.2 L600,198.1 L624,201.0 L648,203.6 L672,205.9 L696,207.7 L720,209.0 L744,209.8 L768,210.0 L792,209.5 L816,208.5 L840,206.9 L864,204.9 L888,202.4 L912,199.7 L936,196.8 L960,193.9 L984,191.0 L1008,188.4 L1032,186.1 L1056,184.3 L1080,183.0 L1104,182.2 L1128,182.0 L1152,182.5 L1176,183.5 L1200,185.1 L1224,187.1 L1248,189.6 L1272,192.3 L1296,195.2 L1320,198.1 L1344,201.0 L1368,203.6 L1392,205.9 L1416,207.7 L1440,209.0' stroke-width='0.8'/%3E%3Cpath d='M0,492.4 L24,490.9 L48,489.2 L72,487.3 L96,485.2 L120,482.9 L144,480.4 L168,477.9 L192,475.3 L216,472.6 L240,469.9 L264,467.1 L288,464.5 L312,461.8 L336,459.3 L360,456.9 L384,454.6 L408,452.5 L432,450.6 L456,448.9 L480,447.4 L504,446.2 L528,445.2 L552,444.5 L576,444.1 L600,444.0 L624,444.2 L648,444.6 L672,445.3 L696,446.3 L720,447.6 L744,449.1 L768,450.8 L792,452.7 L816,454.8 L840,457.1 L864,459.6 L888,462.1 L912,464.7 L936,467.4 L960,470.1 L984,472.9 L1008,475.5 L1032,478.2 L1056,480.7 L1080,483.1 L1104,485.4 L1128,487.5 L1152,489.4 L1176,491.1 L1200,492.6 L1224,493.8 L1248,494.8 L1272,495.5 L1296,495.9 L1320,496.0 L1344,495.8 L1368,495.4 L1392,494.7 L1416,493.7 L1440,492.4' stroke-width='1.2'/%3E%3Cpath d='M0,687.9 L24,686.0 L48,684.7 L72,684.1 L96,684.1 L120,684.9 L144,686.3 L168,688.3 L192,690.9 L216,693.8 L240,697.0 L264,700.3 L288,703.6 L312,706.8 L336,709.7 L360,712.1 L384,714.0 L408,715.3 L432,715.9 L456,715.9 L480,715.1 L504,713.7 L528,711.7 L552,709.1 L576,706.2 L600,703.0 L624,699.7 L648,696.4 L672,693.2 L696,690.3 L720,687.9 L744,686.0 L768,684.7 L792,684.1 L816,684.1 L840,684.9 L864,686.3 L888,688.3 L912,690.9 L936,693.8 L960,697.0 L984,700.3 L1008,703.6 L1032,706.8 L1056,709.7 L1080,712.1 L1104,714.0 L1128,715.3 L1152,715.9 L1176,715.9 L1200,715.1 L1224,713.7 L1248,711.7 L1272,709.1 L1296,706.2 L1320,703.0 L1344,699.7 L1368,696.4 L1392,693.2 L1416,690.3 L1440,687.9' stroke-width='0.9'/%3E%3C/g%3E%3C/svg%3E"); }
+@keyframes monsoon-drift { from { transform: translateX(-1440px); } to { transform: translateX(0); } }
+@keyframes monsoon-breathe { 0%, 100% { opacity: .55; } 50% { opacity: 1; } }
+:root[data-palette="monsoon"] .anim :is(.card, .tile) { animation-name: monsoon-breeze; animation-duration: .7s; animation-timing-function: var(--spring); }
 :root[data-palette="monsoon"] .anim :is(.rv, .rv .tile) { animation: none; }
-@keyframes monsoon-gust-in { from { opacity: 0; transform: translateX(-26px) skewX(4deg); } 50% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes monsoon-breeze { from { opacity: 0; transform: translateX(-16px); } 45% { opacity: 1; } to { opacity: 1; transform: none; } }
 :root[data-palette="monsoon"] .ds-cd { overflow: hidden; overflow: clip; isolation: isolate; }
-:root[data-palette="monsoon"] .ds-cd::after { content: ''; position: absolute; z-index: -1; inset: 0; pointer-events: none; opacity: 0; transform: translateX(-110%); animation: monsoon-wind 7s var(--ease-io) .9s infinite;
-  --w: color-mix(in srgb, var(--on-hero) 58%, transparent);
-  background:
-    linear-gradient(90deg, transparent, var(--w) 35%, var(--w) 65%, transparent) 6% 26% / 40% 2px no-repeat,
-    linear-gradient(90deg, transparent, var(--w) 35%, var(--w) 65%, transparent) 40% 47% / 52% 2px no-repeat,
-    linear-gradient(90deg, transparent, var(--w) 35%, var(--w) 65%, transparent) 18% 64% / 28% 1.5px no-repeat,
-    linear-gradient(90deg, transparent, var(--w) 35%, var(--w) 65%, transparent) 86% 80% / 34% 2px no-repeat; }
-@keyframes monsoon-wind { 0% { transform: translateX(-110%); opacity: 0; } 5% { opacity: 1; } 28% { transform: translateX(110%); opacity: 1; } 29%, 100% { transform: translateX(110%); opacity: 0; } }
+:root[data-palette="monsoon"] .ds-cd::after { content: ''; position: absolute; z-index: -1; inset: 0; pointer-events: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 240' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' x2='1'%3E%3Cstop offset='0' stop-color='%23eef2f4' stop-opacity='0'/%3E%3Cstop offset='.2' stop-color='%23eef2f4' stop-opacity='.75'/%3E%3Cstop offset='.8' stop-color='%23eef2f4' stop-opacity='.75'/%3E%3Cstop offset='1' stop-color='%23eef2f4' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg fill='none' stroke='url(%23g)' stroke-linecap='round' vector-effect='non-scaling-stroke'%3E%3Cpath d='M0,101.6 L10,102.9 L20,103.9 L30,104.8 L40,105.4 L50,105.8 L60,106.0 L70,105.9 L80,105.6 L90,105.0 L100,104.3 L110,103.3 L120,102.1 L130,100.8 L140,99.4 L150,97.8 L160,96.3 L170,94.7 L180,93.2 L190,91.7 L200,90.4 L210,89.1 L220,88.1 L230,87.2 L240,86.6 L250,86.2 L260,86.0 L270,86.1 L280,86.4 L290,87.0 L300,87.7 L310,88.7 L320,89.9 L330,91.2 L340,92.6 L350,94.2 L360,95.7 L370,97.3 L380,98.8 L390,100.3 L400,101.6' pathLength='1' stroke-width='1.6' stroke-dasharray='.34 2' stroke-dashoffset='.34' vector-effect='non-scaling-stroke'%3E%3Canimate attributeName='stroke-dashoffset' values='.34;-1;-1' keyTimes='0;.38;1' dur='8s' begin='.9s' repeatCount='indefinite' calcMode='spline' keySplines='.55 0 .3 1;0 0 1 1'/%3E%3C/path%3E%3Cpath d='M0,154.0 L10,154.8 L20,155.5 L30,156.1 L40,156.6 L50,156.9 L60,157.0 L70,156.9 L80,156.7 L90,156.3 L100,155.8 L110,155.1 L120,154.3 L130,153.4 L140,152.4 L150,151.3 L160,150.2 L170,149.1 L180,148.0 L190,147.0 L200,146.0 L210,145.2 L220,144.5 L230,143.9 L240,143.4 L250,143.1 L260,143.0 L270,143.1 L280,143.3 L290,143.7 L300,144.2 L310,144.9 L320,145.7 L330,146.6 L340,147.6 L350,148.7 L360,149.8 L370,150.9 L380,152.0 L390,153.0 L400,154.0' pathLength='1' stroke-width='1.2' stroke-dasharray='.22 2' stroke-dashoffset='.22' vector-effect='non-scaling-stroke'%3E%3Canimate attributeName='stroke-dashoffset' values='.22;-1;-1' keyTimes='0;.38;1' dur='8s' begin='1.35s' repeatCount='indefinite' calcMode='spline' keySplines='.55 0 .3 1;0 0 1 1'/%3E%3C/path%3E%3C/g%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
+:root[data-palette="monsoon"][data-theme="dark"] .ds-cd::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 240' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' x2='1'%3E%3Cstop offset='0' stop-color='%23141b19' stop-opacity='0'/%3E%3Cstop offset='.2' stop-color='%23141b19' stop-opacity='.5'/%3E%3Cstop offset='.8' stop-color='%23141b19' stop-opacity='.5'/%3E%3Cstop offset='1' stop-color='%23141b19' stop-opacity='0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cg fill='none' stroke='url(%23g)' stroke-linecap='round' vector-effect='non-scaling-stroke'%3E%3Cpath d='M0,101.6 L10,102.9 L20,103.9 L30,104.8 L40,105.4 L50,105.8 L60,106.0 L70,105.9 L80,105.6 L90,105.0 L100,104.3 L110,103.3 L120,102.1 L130,100.8 L140,99.4 L150,97.8 L160,96.3 L170,94.7 L180,93.2 L190,91.7 L200,90.4 L210,89.1 L220,88.1 L230,87.2 L240,86.6 L250,86.2 L260,86.0 L270,86.1 L280,86.4 L290,87.0 L300,87.7 L310,88.7 L320,89.9 L330,91.2 L340,92.6 L350,94.2 L360,95.7 L370,97.3 L380,98.8 L390,100.3 L400,101.6' pathLength='1' stroke-width='1.6' stroke-dasharray='.34 2' stroke-dashoffset='.34' vector-effect='non-scaling-stroke'%3E%3Canimate attributeName='stroke-dashoffset' values='.34;-1;-1' keyTimes='0;.38;1' dur='8s' begin='.9s' repeatCount='indefinite' calcMode='spline' keySplines='.55 0 .3 1;0 0 1 1'/%3E%3C/path%3E%3Cpath d='M0,154.0 L10,154.8 L20,155.5 L30,156.1 L40,156.6 L50,156.9 L60,157.0 L70,156.9 L80,156.7 L90,156.3 L100,155.8 L110,155.1 L120,154.3 L130,153.4 L140,152.4 L150,151.3 L160,150.2 L170,149.1 L180,148.0 L190,147.0 L200,146.0 L210,145.2 L220,144.5 L230,143.9 L240,143.4 L250,143.1 L260,143.0 L270,143.1 L280,143.3 L290,143.7 L300,144.2 L310,144.9 L320,145.7 L330,146.6 L340,147.6 L350,148.7 L360,149.8 L370,150.9 L380,152.0 L390,153.0 L400,154.0' pathLength='1' stroke-width='1.2' stroke-dasharray='.22 2' stroke-dashoffset='.22' vector-effect='non-scaling-stroke'%3E%3Canimate attributeName='stroke-dashoffset' values='.22;-1;-1' keyTimes='0;.38;1' dur='8s' begin='1.35s' repeatCount='indefinite' calcMode='spline' keySplines='.55 0 .3 1;0 0 1 1'/%3E%3C/path%3E%3C/g%3E%3C/svg%3E"); }
 
 @media (prefers-reduced-motion: reduce) {
-  :root[data-palette="winter"] body::before, :root[data-palette="winter"] body::after, :root[data-palette="winter"] .ds-cd::after,
-  :root[data-palette="monsoon"] body::before, :root[data-palette="monsoon"] .ds-cd::after { display: none; }
+  :root[data-palette="winter"] body::before, :root[data-palette="winter"] body::after, :root[data-palette="monsoon"] body::before { animation: none !important; }
+  :root[data-palette="winter"] .ds-cd::after, :root[data-palette="monsoon"] .ds-cd::after { display: none; }
 }
 /* the final month: a red rule along the top of the countdown */
 /* as the countdown slides under the top bar its number fades and lifts, on its way into the bar's pill (cddock.js) */
