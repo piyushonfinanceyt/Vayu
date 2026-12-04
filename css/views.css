@@ -100,6 +100,105 @@
 :root[data-palette="hall"][data-theme="dark"] .ds-cd::after { background: var(--on-hero); }
 @keyframes hall-sweep { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @media (prefers-reduced-motion: reduce) { :root[data-palette="hall"] .ds-cd::after { display: none; } }
+
+/* ---------- themes with motion (tokens.css, prefs.js) ----------
+   Each moves in its own way: Ledger only when a page opens (the red pen); Winter Arc and Monsoon also have a quiet layer
+   behind the cards (snow, a passing shower) and a loop on the countdown. The layers sit under every card and overlay
+   (z-index -1 under the page, which has no stacking context of its own), never take a tap, and only move transform and
+   opacity. With "reduce motion" the layers and loops are gone and everything else simply appears. */
+
+/* Ledger: ruled account-book paper. On opening a page the red pen underlines the greeting and each card title, the
+   countdown gets an accountant's double rule under the total, and the cards are laid down like sheets of paper. */
+:root[data-palette="ledger"] body { background-image: repeating-linear-gradient(to bottom, transparent 0 31px, color-mix(in srgb, var(--line-2) 50%, transparent) 31px 32px); }
+:root[data-palette="ledger"][data-theme="dark"] body { background-image: repeating-linear-gradient(to bottom, transparent 0 31px, color-mix(in srgb, var(--line) 75%, transparent) 31px 32px); }
+:root[data-palette="ledger"] :is(.page-head h1, .card-head h2) { position: relative; }
+:root[data-palette="ledger"] .page-head h1::after { content: ''; position: absolute; left: 2px; bottom: -6px; width: 2.4em; height: 3px; border-radius: 3px; background: var(--brand); transform: rotate(-1deg); transform-origin: left; pointer-events: none; }
+:root[data-palette="ledger"] .card-head h2::after { content: ''; position: absolute; left: 0; bottom: -3px; width: 28px; height: 2px; border-radius: 2px; background: var(--brand); transform-origin: left; pointer-events: none; }
+:root[data-palette="ledger"] .card.hero .card-head h2::after { background: var(--on-hero-2); }
+:root[data-palette="ledger"] .ds-cd .cd-big { position: relative; }
+:root[data-palette="ledger"] .ds-cd .cd-big::after { content: ''; position: absolute; left: 0; right: 0; bottom: -11px; height: 5px; border-top: 1.5px solid; border-bottom: 1.5px solid; border-color: color-mix(in srgb, var(--on-hero) 55%, transparent); transform-origin: left; pointer-events: none; }
+:root[data-palette="ledger"] .page-head:has(+ .page.anim) h1::after { animation: ledger-pen-tilt .6s var(--ease) .3s both; }
+:root[data-palette="ledger"] .anim .card-head h2::after { animation: ledger-pen .5s var(--ease) .42s both; }
+:root[data-palette="ledger"] .anim .ds-cd .cd-big::after { animation: ledger-pen .75s var(--ease-io) .55s both; }
+:root[data-palette="ledger"] .anim :is(.card, .tile) { animation-name: ledger-lay; }
+:root[data-palette="ledger"] .anim :is(.rv, .rv .tile) { animation: none; }
+@keyframes ledger-pen { from { transform: scaleX(0); } }
+@keyframes ledger-pen-tilt { from { transform: rotate(-1deg) scaleX(0); } }
+@keyframes ledger-lay { from { opacity: 0; transform: translateY(12px) rotate(-.6deg); } to { opacity: 1; transform: none; } }
+
+/* Winter Arc: snow falls slowly behind the cards in two depths (near flakes larger and quicker), drifting a little
+   sideways; cards clear in from frost; an ice sheen glides across the countdown every 9 seconds. */
+:root[data-palette="winter"] body::before, :root[data-palette="winter"] body::after {
+  content: ''; position: fixed; z-index: -1; left: -40px; right: -40px; top: calc(-1 * var(--tile)); height: calc(100vh + var(--tile));
+  pointer-events: none; will-change: transform; background-size: var(--tile) var(--tile);
+  --fl: #ffffff; --rim: rgba(43, 108, 176, .2);
+}
+:root[data-palette="winter"][data-theme="dark"] body::before, :root[data-palette="winter"][data-theme="dark"] body::after { --fl: rgba(234, 241, 248, .55); --rim: transparent; }
+:root[data-palette="winter"] body::before {
+  --tile: 320px; animation: winter-snow 48s linear infinite;
+  background-image:
+    radial-gradient(circle at 34px 46px, var(--fl) 0 2.2px, var(--rim) 2.6px, transparent 3.2px),
+    radial-gradient(circle at 142px 18px, var(--fl) 0 1.6px, var(--rim) 2px, transparent 2.6px),
+    radial-gradient(circle at 250px 96px, var(--fl) 0 2.6px, var(--rim) 3px, transparent 3.6px),
+    radial-gradient(circle at 88px 170px, var(--fl) 0 1.8px, var(--rim) 2.2px, transparent 2.8px),
+    radial-gradient(circle at 206px 214px, var(--fl) 0 2.2px, var(--rim) 2.6px, transparent 3.2px),
+    radial-gradient(circle at 296px 262px, var(--fl) 0 1.6px, var(--rim) 2px, transparent 2.6px),
+    radial-gradient(circle at 20px 288px, var(--fl) 0 2px, var(--rim) 2.4px, transparent 3px);
+}
+:root[data-palette="winter"] body::after {
+  --tile: 200px; opacity: .7; animation: winter-snow 34s linear -9s infinite;
+  background-image:
+    radial-gradient(circle at 26px 24px, var(--fl) 0 1.2px, transparent 1.8px),
+    radial-gradient(circle at 118px 64px, var(--fl) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 170px 132px, var(--fl) 0 1.3px, transparent 1.9px),
+    radial-gradient(circle at 64px 112px, var(--fl) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 92px 180px, var(--fl) 0 1.2px, transparent 1.8px);
+}
+@keyframes winter-snow { 0% { transform: translate(0, 0); } 50% { transform: translate(18px, calc(var(--tile) / 2)); } 100% { transform: translate(0, var(--tile)); } }
+:root[data-palette="winter"] .anim :is(.card, .tile) { animation-name: winter-frost; }
+:root[data-palette="winter"] .anim :is(.rv, .rv .tile) { animation: none; }
+@keyframes winter-frost { from { opacity: 0; filter: blur(6px); transform: translateY(8px) scale(.985); } to { opacity: 1; filter: none; transform: none; } }
+:root[data-palette="winter"] .ds-cd { overflow: hidden; overflow: clip; isolation: isolate; }
+:root[data-palette="winter"] .ds-cd::after { content: ''; position: absolute; z-index: -1; inset: 0; pointer-events: none; transform: translateX(-100%); animation: winter-sheen 9s var(--ease-io) 1.4s infinite;
+  background: linear-gradient(110deg, transparent 32%, rgba(255, 255, 255, .1) 44%, rgba(255, 255, 255, .22) 50%, rgba(255, 255, 255, .1) 56%, transparent 68%); }
+:root[data-palette="winter"][data-theme="dark"] .ds-cd::after { background: linear-gradient(110deg, transparent 32%, rgba(127, 184, 236, .16) 44%, rgba(127, 184, 236, .32) 50%, rgba(127, 184, 236, .16) 56%, transparent 68%); }
+@keyframes winter-sheen { 0% { transform: translateX(-100%); } 20%, 100% { transform: translateX(100%); } }
+
+/* Monsoon (Vayu is the wind): a light shower passes behind the cards (slanting rain that comes and goes over about half a
+   minute); cards blow in on a gust and settle on a spring; wind lines stream across the countdown every 7 seconds. */
+:root[data-palette="monsoon"] body::before {
+  content: ''; position: fixed; z-index: -1; left: -30vw; right: -30vw; top: -520px; height: calc(100vh + 1040px);
+  pointer-events: none; will-change: transform, opacity;
+  --dr: color-mix(in srgb, var(--ink-3) 34%, transparent);
+  background-size: 180px 240px;
+  background-image:
+    radial-gradient(1px 15px at 22px 34px, var(--dr), transparent),
+    radial-gradient(1px 11px at 96px 12px, var(--dr), transparent),
+    radial-gradient(1px 18px at 150px 120px, var(--dr), transparent),
+    radial-gradient(1px 12px at 58px 160px, var(--dr), transparent),
+    radial-gradient(1px 14px at 128px 214px, var(--dr), transparent);
+  animation: monsoon-rain 2.2s linear infinite, monsoon-shower 28s ease-in-out infinite;
+}
+:root[data-palette="monsoon"][data-theme="dark"] body::before { --dr: color-mix(in srgb, var(--ink-2) 26%, transparent); }
+@keyframes monsoon-rain { from { transform: rotate(-14deg) translateY(0); } to { transform: rotate(-14deg) translateY(240px); } }
+@keyframes monsoon-shower { 0%, 100% { opacity: 0; } 14%, 52% { opacity: 1; } 68% { opacity: 0; } }
+:root[data-palette="monsoon"] .anim :is(.card, .tile) { animation-name: monsoon-gust-in; animation-duration: .7s; animation-timing-function: var(--spring); }
+:root[data-palette="monsoon"] .anim :is(.rv, .rv .tile) { animation: none; }
+@keyframes monsoon-gust-in { from { opacity: 0; transform: translateX(-26px) skewX(4deg); } 50% { opacity: 1; } to { opacity: 1; transform: none; } }
+:root[data-palette="monsoon"] .ds-cd { overflow: hidden; overflow: clip; isolation: isolate; }
+:root[data-palette="monsoon"] .ds-cd::after { content: ''; position: absolute; z-index: -1; inset: 0; pointer-events: none; opacity: 0; transform: translateX(-110%); animation: monsoon-wind 7s var(--ease-io) .9s infinite;
+  --w: color-mix(in srgb, var(--on-hero) 58%, transparent);
+  background:
+    linear-gradient(90deg, transparent, var(--w) 35%, var(--w) 65%, transparent) 6% 26% / 40% 2px no-repeat,
+    linear-gradient(90deg, transparent, var(--w) 35%, var(--w) 65%, transparent) 40% 47% / 52% 2px no-repeat,
+    linear-gradient(90deg, transparent, var(--w) 35%, var(--w) 65%, transparent) 18% 64% / 28% 1.5px no-repeat,
+    linear-gradient(90deg, transparent, var(--w) 35%, var(--w) 65%, transparent) 86% 80% / 34% 2px no-repeat; }
+@keyframes monsoon-wind { 0% { transform: translateX(-110%); opacity: 0; } 5% { opacity: 1; } 28% { transform: translateX(110%); opacity: 1; } 29%, 100% { transform: translateX(110%); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  :root[data-palette="winter"] body::before, :root[data-palette="winter"] body::after, :root[data-palette="winter"] .ds-cd::after,
+  :root[data-palette="monsoon"] body::before, :root[data-palette="monsoon"] .ds-cd::after { display: none; }
+}
 /* the final month: a red rule along the top of the countdown */
 /* as the countdown slides under the top bar its number fades and lifts, on its way into the bar's pill (cddock.js) */
 @supports (animation-timeline: view()) {

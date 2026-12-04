@@ -248,6 +248,55 @@
   --hero: #d9d7e6; --on-hero: #151726; --on-hero-2: #525770; --hero-track: #bdbbd0;
 }
 
+/* Ledger: account-book paper, ledger-green ink and the red pen. Ruled page; on opening a page the red pen
+   underlines each card title and the countdown gets an accountant's double rule (views.css). */
+:root[data-palette="ledger"] {
+  --bg: #f3efe2; --surface: #fffdf6; --soft: #e8e2cf; --soft-2: #f8f4e8;
+  --ink: #1a2a22; --ink-2: #3c4a42; --ink-3: #56605a; --ink-4: #9c9c8a;
+  --line: #e2dccb; --line-2: #cfc8b2; --hatch: #c4bca4; --track: #ebe5d3;
+  --brand: #b3261e; --on-brand: #fff6ef; --on-brand-2: #f6e9de;
+  --hero: #1f4d3a; --on-hero: #f3efe2; --on-hero-2: #b8cfc1; --hero-track: #2f6650;
+}
+:root[data-palette="ledger"][data-theme="dark"] {
+  --bg: #0f1612; --surface: #17211b; --soft: #1f2b24; --soft-2: #1c2821;
+  --ink: #f1ecdc; --ink-2: #cfc9b6; --ink-3: #a19d8b; --ink-4: #6b6a5c;
+  --line: #26332b; --line-2: #35443b; --hatch: #415146; --track: #26332b;
+  --brand: #e8675c; --on-brand: #2a0705; --on-brand-2: #3d0d09;
+  --hero: #f1ecdc; --on-hero: #1a2a22; --on-hero-2: #4a5a50; --hero-track: #d6d0bd;
+}
+/* Winter Arc: ice, glacier blue and navy. Slow snow falls behind the cards, cards clear in from frost and an ice
+   sheen glides across the countdown (views.css). */
+:root[data-palette="winter"] {
+  --bg: #e9eff5; --surface: #ffffff; --soft: #dbe4ee; --soft-2: #f2f6fa;
+  --ink: #0f1a2a; --ink-2: #34435a; --ink-3: #4f5d73; --ink-4: #93a0b2;
+  --line: #d8e1eb; --line-2: #c2cede; --hatch: #b5c2d3; --track: #e1e8f0;
+  --brand: #2b6cb0; --on-brand: #f4f9ff; --on-brand-2: #e3eefa;
+  --hero: #0f2440; --on-hero: #eef4fb; --on-hero-2: #a9bcd4; --hero-track: #233a5a;
+}
+:root[data-palette="winter"][data-theme="dark"] {
+  --bg: #0a1019; --surface: #111a26; --soft: #182333; --soft-2: #16202e;
+  --ink: #eaf1f8; --ink-2: #c3cfdc; --ink-3: #94a3b5; --ink-4: #5f6c7c;
+  --line: #1e2a3a; --line-2: #2b3a4e; --hatch: #36475e; --track: #1e2a3a;
+  --brand: #7fb8ec; --on-brand: #0a1a2c; --on-brand-2: #17304d;
+  --hero: #eaf1f8; --on-hero: #0f1a2a; --on-hero-2: #44546b; --hero-track: #cbd7e4;
+}
+/* Monsoon: rain slate and wet leaf (Vayu is the wind). A light shower passes behind the cards, cards blow in on a
+   gust and wind lines stream across the countdown (views.css). */
+:root[data-palette="monsoon"] {
+  --bg: #e6e9e7; --surface: #fbfcfb; --soft: #d9dfdc; --soft-2: #f0f3f1;
+  --ink: #141b19; --ink-2: #39443f; --ink-3: #535f59; --ink-4: #959e99;
+  --line: #d6dcd9; --line-2: #c3cbc7; --hatch: #b6bfba; --track: #dfe4e1;
+  --brand: #2f6b4f; --on-brand: #eef6f1; --on-brand-2: #cfe5d8;
+  --hero: #3a4a55; --on-hero: #eef2f4; --on-hero-2: #bccad3; --hero-track: #4c5e6b;
+}
+:root[data-palette="monsoon"][data-theme="dark"] {
+  --bg: #0d1112; --surface: #151b1d; --soft: #1c2427; --soft-2: #1a2124;
+  --ink: #e8eeec; --ink-2: #c0cbc7; --ink-3: #93a09b; --ink-4: #5f6a66;
+  --line: #222b2e; --line-2: #303c40; --hatch: #3b484c; --track: #222b2e;
+  --brand: #5fae86; --on-brand: #0b2116; --on-brand-2: #173826;
+  --hero: #e8eeec; --on-hero: #141b19; --on-hero-2: #4a5752; --hero-track: #c9d3cf;
+}
+
 /* real springs where the browser can draw them: damped springs sampled into linear() (about 4% and 16% overshoot) */
 @supports (transition-timing-function: linear(0, 1)) {
   :root {
