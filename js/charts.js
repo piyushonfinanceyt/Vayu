@@ -58,7 +58,8 @@ function bars(o, W) {
     const cx = padL + band * i + band / 2, x = cx - bw / 2, v = vals[i], t = tg[i], on = i === o.highlight;
     if (t != null && t > 0) marks += '<path d="' + roundTop(x, y(t), bw, ih + padT - y(t), 4) + '" fill="url(#' + hid + ')" class="bar-plan"/>';
     if (v != null && v > 0) marks += '<path d="' + roundTop(x, y(v), bw, ih + padT - y(v), 4) + '" class="bar ' + (on ? 'on' : '') + '" style="animation-delay:' + (i * 18) + 'ms"/>';
-    if (i % every === 0 || on) labels += '<text x="' + cx.toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle" class="tick ' + (on ? 'on' : '') + '">' + esc(o.labels[i]) + '</text>';
+    // every n-th date, plus the highlighted one, which pushes out a neighbour too close to it
+    if (on || (i % every === 0 && !(o.highlight >= 0 && Math.abs(i - o.highlight) < every))) labels +='<text x="' + cx.toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle" class="tick ' + (on ? 'on' : '') + '">' + esc(o.labels[i]) + '</text>';
     const tip = tt([(o.tips && o.tips[i]) || o.labels[i], v == null ? 'Not logged yet' : 'Logged ' + fmt(v), t != null ? 'Planned ' + fmt(t) : null, v != null && t ? Math.round((v / t) * 100) + '% of plan' : null]);
     hits += '<rect class="hit" x="' + (padL + band * i).toFixed(1) + '" y="' + padT + '" width="' + band.toFixed(1) + '" height="' + ih + '" tabindex="0" role="img" data-tt="' + tip + '" aria-label="' + tip.replace(/\|/g, ', ') + '"/>';
   }
@@ -224,7 +225,10 @@ function burnup(o, W) {
     }
     dot = '<circle cx="' + X(last.x).toFixed(1) + '" cy="' + Y(last.y).toFixed(1) + '" r="5" class="pt" style="fill:var(--ink)"/>';
     const diffN = Math.round(last.y - o.plan(last.x));
-    labels = '<text x="' + (X(last.x) + 8).toFixed(1) + '" y="' + (Y(last.y) + 18).toFixed(1) + '" class="bu-l">You ' + Math.round(last.y) + ' · ' + (diffN >= 0 ? diffN + ' ahead' : -diffN + ' behind') + '</text>';
+    // below-right of the dot when it fits; near the right edge or the baseline, above-left (the line you drew comes from below-left)
+    const lt = 'You ' + Math.round(last.y) + ' · ' + (diffN >= 0 ? diffN + ' ahead' : -diffN + ' behind'), lx = X(last.x), ly = Y(last.y);
+    const toRight = lx + 8 + lt.length * 5.8 <= W - 2, below = toRight && ly + 18 <= padT + ih - 4, up = ly - 10 >= padT + 8;
+    labels = '<text x="' + (toRight ? lx + 8 : lx - 8).toFixed(1) + '" y="' + (below || !up ? ly + 18 : ly - 10).toFixed(1) + '"' + (toRight ? '' : ' text-anchor="end"') + ' class="bu-l">' + lt + '</text>';
     act.forEach((p, i) => {
       const left = i ? (X(act[i - 1].x) + X(p.x)) / 2 : padL, right = i < act.length - 1 ? (X(act[i + 1].x) + X(p.x)) / 2 : X(p.x) + 6;
       const tip = tt([fmtDS(p.x), 'Done ' + Math.round(p.y) + ' ' + (o.unit || ''), 'Plan ' + Math.round(o.plan(p.x))]);

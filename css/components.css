@@ -183,6 +183,10 @@ input[type="number"].in { font-variant-numeric: tabular-nums; }
   .tbl.cards td, .tbl.cards th { padding: 0; border: 0; text-align: left !important; }
   .tbl.cards th[scope="row"], .tbl.cards td.full { grid-column: 1 / -1; font-size: 14px; }
   .tbl.cards td[data-label]::before { content: attr(data-label); display: block; font-size: 11px; color: var(--ink-3); }
+  /* the selected row is one soft card, not a grey box per cell; row links get a thumb-sized target without moving anything */
+  .tbl.cards tr.sel { background: var(--soft-2); border-radius: 14px; padding: 12px; border-bottom-color: transparent; }
+  .tbl.cards tr.sel td { background: none; }
+  .tbl.cards th[scope="row"] a { padding: 8px 24px 8px 0; }
 }
 
 /* ---------- timeline ---------- */
