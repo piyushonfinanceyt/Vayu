@@ -8,7 +8,10 @@
    - Anything under 100 marks is a chapter test: its score goes to the 'tests' collection, which the pass forecast reads.
    - Every lost mark becomes an Error Book entry (paper, chapter, type, marks, "FM-2 Q2(a)", the fix as its rule) due
      for its first drill tomorrow. Importing the same test twice adds nothing new.
-   Accepts the JSON itself, text around it (the whole report pasted), or the link (#/mocks?marking=…). */
+   Accepts the JSON itself, text around it (the whole report pasted), or the link (#/mocks?marking=…).
+   The paper checker (a Claude page, CHECKER below) sends the same JSON plus three optional fields: "mock" (the Vayu
+   mock it was opened from, picked first), "pres" (presentation /10) and "illeg" (unreadable words per page), which
+   fill that paper's writing scores. Each mock card opens it with #<paper>-<mock id>-<date>. */
 import { html, raw, esc, fmt1, fmtD, plural, addDays, todayStr, isDate, sortBy, diff } from './util.js';
 import { icon } from './icons.js';
 import { modal, toast } from './components.js';
@@ -23,6 +26,11 @@ const SUBJECT = {
   'fm&sm': 'FM&SM', 'fm & sm': 'FM&SM', 'fm-sm': 'FM&SM', 'fm sm': 'FM&SM', fmsm: 'FM&SM', fm: 'FM&SM', sm: 'FM&SM', 'financial management and strategic management': 'FM&SM', p6: 'FM&SM'
 };
 const TYPES = ['concept', 'adjustment-missed', 'calculation', 'format', 'working-notes', 'provision-not-cited', 'time', 'misread', 'mcq-trap', 'forgot'];
+
+// Claude's paper checker: photos of the written pages + the ICAI answer PDF in, step marks and lost marks out (needs Claude)
+export const CHECKER = 'https://claude.ai/artifact/2FZC4hso12cgKnBxQS4PKy';
+const CHECKER_ID = { Accounts: 'accounts', Law: 'law', Tax: 'tax', Costing: 'costing', Audit: 'audit', 'FM&SM': 'fmsm' };
+export const checkerLink = (f) => CHECKER + '#' + (CHECKER_ID[f.subject] || 'law') + '-' + f.id + (isDate(f.date) ? '-' + f.date : '');
 
 export function decodeLink(v) {
   v = String(v || '').trim();
@@ -51,11 +59,16 @@ export function parseMarking(text) {
     q: String(l.q || '').slice(0, 20), chapter: String(l.chapter || '').slice(0, 120), type: TYPES.includes(l.type) ? l.type : 'concept',
     marks: Math.round(+l.marks * 2) / 2, point: String(l.point || '').slice(0, 200), fix: String(l.fix || '').slice(0, 200)
   }));
-  return { subject, test: String(o.test || 'Test').slice(0, 20), date, marks, max, time: +o.time || null, attempted: o.attempted != null ? +o.attempted : null, fixes: (Array.isArray(o.fixes) ? o.fixes : []).map(String).slice(0, 3), lost, full: max >= 100 };
+  const num = (v, lo, hi) => { const n = Number(v); return v == null || v === '' || !isFinite(n) || n < lo || n > hi ? null : n; };
+  const pres = num(o.pres, 0, 10), illeg = num(o.illeg, 0, 999), mock = num(o.mock, 1, 999);
+  return { subject, test: String(o.test || 'Test').slice(0, 20), date, marks, max, time: +o.time || null, attempted: o.attempted != null ? +o.attempted : null, fixes: (Array.isArray(o.fixes) ? o.fixes : []).map(String).slice(0, 3), lost, full: max >= 100,
+    pres: pres == null ? null : Math.round(pres * 2) / 2, illeg: illeg == null ? null : Math.round(illeg * 10) / 10, mock: mock == null ? null : Math.round(mock) };
 }
 
 // the plan's full paper this result most likely belongs to: unmarked, in that subject, nearest the test date (earlier first)
 function pickMock(M, R) {
+  const named = R.mock != null ? M.mocks.find((m) => m.id === R.mock && m.subject === R.subject) : null;
+  if (named) return named;   // the paper checker was opened from this mock's card
   const open = M.mocks.filter((m) => m.subject === R.subject && m.score == null && m.status !== 'skipped');
   return sortBy(open, (m) => Math.abs(diff(m.date, R.date)) * 2 + (m.date > R.date ? 1 : 0))[0] || null;
 }
@@ -70,7 +83,7 @@ export function openMarking(M, text) {
   const papers = M.mocks.filter((m) => m.subject === R.subject), guess = R.full ? pickMock(M, R) : null;
   const opts = R.full ? ['<option value="">Don’t fill a full paper</option>'].concat(papers.map((m) => '<option value="' + m.id + '"' + (guess && guess.id === m.id ? ' selected' : '') + '>' + esc('Mock #' + m.id + ' · ' + fmtD(m.date) + (m.score != null ? ' · has ' + Math.round(m.score * 100) + ' marks' : '')) + '</option>')).join('') : '';
   const body = html`<div class="mk-imp">
-    <div class="mk-head"><b>${R.test} · ${(M.WMAP[R.subject] || { code: '' }).code} ${R.subject}</b><span class="big">${fmt1(R.marks)}<small> / ${R.max} · ${pct}%</small></span><small class="muted">${fmtD(R.date)}${R.time ? ' · ' + R.time + ' min' : ''} · marked by Claude</small></div>
+    <div class="mk-head"><b>${R.test} · ${(M.WMAP[R.subject] || { code: '' }).code} ${R.subject}</b><span class="big">${fmt1(R.marks)}<small> / ${R.max} · ${pct}%</small></span><small class="muted">${fmtD(R.date)}${R.time ? ' · ' + R.time + ' min' : ''} · marked by Claude</small>${R.full && (R.attempted != null || R.pres != null || R.illeg != null) ? html`<small class="muted">${[R.attempted != null ? 'attempted ' + R.attempted : '', R.pres != null ? 'presentation ' + R.pres + '/10' : '', R.illeg != null ? 'unreadable ' + R.illeg + '/page' : ''].filter(Boolean).join(' · ')}</small>` : ''}</div>
     ${R.full ? html`<label class="field"><span>Fills this full paper</span><select class="in" data-mk-mock>${raw(opts)}</select></label>`
       : html`<p class="small muted">${icon('info')} ${logged ? 'This chapter test is already in Vayu.' : 'A chapter test: its score joins the pass forecast, and no full paper changes.'}</p>`}
     <h3 class="sub-h">${fresh.length ? plural(fresh.length, 'lost mark') + ' to the Error Book · −' + fmt1(lostSum) : 'No new lost marks'}${have.length ? html` <span class="muted small">(${have.length} already added)</span>` : ''}</h3>
@@ -86,6 +99,8 @@ export function openMarking(M, text) {
         const f = { marks: Math.round(R.marks * scale * 2) / 2, markedBy: 'Claude' };
         if (R.time) f.time = R.time;
         if (R.attempted != null) f.attempted = R.attempted;
+        if (R.pres != null) f.pres = R.pres;
+        if (R.illeg != null) f.illeg = R.illeg;
         if (R.fixes.length) f.mistakes = R.test + ': ' + R.fixes.join(' · ');
         store.setRecFields('mocks', mockId, f);
       }

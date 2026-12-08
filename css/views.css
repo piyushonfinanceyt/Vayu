@@ -835,6 +835,9 @@
 .mock-rescue { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 12px; border-radius: 14px; background: var(--warn-bg); color: var(--warn); font-size: 12.5px; }
 .mock-rescue.bad { background: var(--bad-bg); color: var(--bad); }
 .photos { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.mock-check { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.mock-check .btn { flex: none; }
+.mock-check small { flex: 1 1 200px; min-width: 0; color: var(--ink-3); font-size: 12px; line-height: 1.4; }
 .photos .ph { position: relative; width: 64px; height: 84px; border-radius: 10px; overflow: hidden; background: var(--soft); }
 .photos .ph img { width: 100%; height: 100%; object-fit: cover; }
 .photos .ph button { position: absolute; top: 3px; right: 3px; width: 24px; height: 24px; border-radius: 50%; background: rgba(0, 0, 0, .6); color: #fff; display: grid; place-items: center; }

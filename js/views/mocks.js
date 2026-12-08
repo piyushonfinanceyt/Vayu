@@ -11,7 +11,7 @@ import { isOpen } from '../prefs.js';
 import { paperMultiples, passOutlook } from './insights.js';
 import * as forecast from '../forecast.js';
 import * as store from '../store.js';
-import { openMarking, pasteMarking, decodeLink } from '../marking.js';
+import { openMarking, pasteMarking, decodeLink, checkerLink } from '../marking.js';
 import { model as modelOf } from '../model.js';
 
 let focusId = null, markingIn = null;
@@ -117,6 +117,7 @@ function mockCard(M, f) {
     ${textField('mocks', f.id, 'mistakes', f.mistakes, 'Mistakes · weak areas', { pre: 'm', area: true, rows: 2, ph: 'What cost you marks?' })}
     <div class="photos" aria-label="Answer-page photos">${photos.map((p, i) => html`<span class="ph"><img data-blob="${p}" alt="Answer page ${i + 1} of mock #${f.id}" data-act="photo-view"><button type="button" data-act="photo-del" data-id="${f.id}" data-ph="${p}" aria-label="Delete page ${i + 1}">${icon('x')}</button></span>`)}
       <label class="btn sm">${icon('camera')}${photos.length ? 'Add pages' : 'Add answer-page photos'}<input type="file" accept="image/*" multiple class="sr-only" data-change="photos" data-id="${f.id}"></label></div>
+    ${f.status === 'skipped' ? '' : html`<div class="mock-check"><a class="btn sm" href="${checkerLink(f)}" target="_blank" rel="noopener">${icon('sparkles')}Check with Claude</a><small>Photos of your pages and the ICAI answer PDF go in; Claude marks each question. “Send to Vayu” then fills this paper and the Error Book.</small></div>`}
     ${rescue}
     <div class="mock-foot"><a class="btn sm ghost" href="#/errors?paper=${encodeURIComponent(f.subject)}&mock=${f.id}">${icon('alert')}Log lost marks</a><span class="small muted">${f.coverage}</span>${f.xp ? chip('+' + fmtN(f.xp) + ' XP') : ''}</div>
   </article>`;
