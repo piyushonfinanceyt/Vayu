@@ -14,7 +14,7 @@
    Customise hides cards and changes their order within a band (dashlayout.js, saved on this device).
    On a phone the day comes first: the countdown, then What now? and Today's study straight under it, then the other
    three numbers, Final month and the bands without those two. */
-import { html, raw, esc, fmt1, fmtN, fmtD, fmtDS, fmtDL, fmtLong, plural, mmss, pct, diff, addDays, mondayOf, nowMin, fmtClock, greeting, now, parse, typeName, clamp01, todayStr, sortBy, reducedMotion } from '../util.js';
+import { html, raw, esc, fmt1, fmtN, fmtD, fmtDS, fmtDL, fmtLong, plural, mmss, pct, diff, addDays, mondayOf, nowMin, fmtClock, now, parse, typeName, clamp01, todayStr, sortBy, reducedMotion } from '../util.js';
 import { pref, setPref } from '../prefs.js';
 import * as board from '../board.js';
 import { EXAM, nextPaper } from '../drill.js';
@@ -488,10 +488,10 @@ try { matchMedia(PHONE).addEventListener('change', () => { if (currentView() ===
 
 const view = {
   head(M) {
-    const h = now().getHours(), name = (M.st.player || 'there').split(' ')[0];
+    // the day of the journey is the title (unslop: the period, not a greeting); the date sits above it
     return {
-      eyebrow: raw(esc(fmtLong(M.t)) + (M.journey.num ? ' · Day ' + M.journey.num + ' of ' + M.journey.days : '')),
-      title: esc(greeting(h) + ', ' + name),
+      eyebrow: esc(fmtLong(M.t)),
+      title: esc(M.journey.num ? 'Day ' + M.journey.num + ' of ' + M.journey.days : 'Dashboard'),
       sub: raw(esc(M.act) + ' · <span class="quote">“' + esc(M.quote) + '”</span>'),
       actions: raw('<a class="btn" href="#/study-plan">' + icon('calcheck') + 'Today’s plan</a><button type="button" class="btn" data-act="focus">' + icon('target') + 'Deep focus</button><button type="button" class="btn primary" data-act="quicklog">' + icon('logbook') + '10 PM log</button>')
     };

@@ -36,7 +36,7 @@ function xpCard(M) {
   const mx = Math.max(1, ...src.map((s) => s[1])), x = M.st.xp;
   const rules = [['Per study hour', x.hour], ['Day done / partial', x.dayDone + ' / ' + x.dayPartial], ['Per page read', x.page], ['Workout done', x.workout], ['Steps target hit', x.steps], ['Push-up target hit', x.pushups], ['Meals on track', x.meals], ['Streak bonus per day (max 10)', x.streakPerDay], ['Chapter done (HIGH bonus)', x.chapterDone + ' (+' + x.highBonus + ')'], ['Each revision tick', x.revision], ['Questions = yes', x.questions], ['Full paper taken (+1 per mark)', x.bossTaken], ['Paper target met', x.bossDefeated], ['Run logged / time trial beaten', x.run + ' / ' + x.ttBeat]];
   return card({
-    cls: 'span-7', title: 'Where your XP comes from', icon: 'sparkles', sub: fmtN(M.xp) + ' XP in total · rules from your plan (edit them in Settings)',
+    cls: 'span-7', title: 'Where your XP comes from', icon: 'zap', sub: fmtN(M.xp) + ' XP in total · rules from your plan (edit them in Settings)',
     body: html`<ul class="hbars">${src.map((s, i) => html`<li><span>${s[0]}</span><div class="hbar"><i class="${i === src.findIndex((q) => q[1] === mx) ? 'on' : ''}" style="width:${(s[1] / mx * 100).toFixed(1)}%"></i></div><b class="num">${fmtN(s[1])}</b></li>`)}</ul>
       <details class="grp" data-key="xprules" ${raw(isOpen('xprules') ? 'open' : '')} style="margin-top:8px"><summary><b>XP rules</b><span class="muted small">from your original tracker</span></summary><div class="grp-body"><table class="tbl"><tbody>${rules.map((r) => html`<tr><td>${r[0]}</td><td class="n"><b style="font-weight:500">+${r[1]}</b></td></tr>`)}</tbody></table></div></details>`
   });
@@ -52,7 +52,7 @@ function bossCard(M) {
   });
 }
 function quoteCard(M) {
-  return html`<section class="card soft span-6 quote-card"><span class="lbl">${icon('sparkles')} Quote of the day</span><p class="big-quote">“${M.quote}”</p><p class="small muted">${M.act}</p></section>`;
+  return html`<section class="card soft span-6 quote-card"><span class="lbl">${icon('message')} Quote of the day</span><p class="big-quote">“${M.quote}”</p><p class="small muted">${M.act}</p></section>`;
 }
 
 export default {

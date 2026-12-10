@@ -30,7 +30,7 @@ export function registerSW(go) {
   navigator.serviceWorker.addEventListener('message', (e) => { if (e.data && e.data.type === 'go' && e.data.hash) go(e.data.hash); });
   const offer = (w) => {
     state.updateReady = true; state.waiting = w; changed();
-    toast('A new version of Vayu is ready', { icon: 'sparkles', ms: 20000, action: { label: 'Update', fn: () => applyUpdate() } });
+    toast('A new version of Vayu is ready', { icon: 'sync', ms: 20000, action: { label: 'Update', fn: () => applyUpdate() } });
   };
   navigator.serviceWorker.register('./service-worker.js').then((reg) => {
     state.reg = reg;

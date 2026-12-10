@@ -31,6 +31,7 @@ const TYPES = ['concept', 'adjustment-missed', 'calculation', 'format', 'working
 export const CHECKER = 'https://claude.ai/artifact/2FZC4hso12cgKnBxQS4PKy';
 const CHECKER_ID = { Accounts: 'accounts', Law: 'law', Tax: 'tax', Costing: 'costing', Audit: 'audit', 'FM&SM': 'fmsm' };
 export const checkerLink = (f) => CHECKER + '#' + (CHECKER_ID[f.subject] || 'law') + '-' + f.id + (isDate(f.date) ? '-' + f.date : '');
+export const checkerPaperLink = (subject) => CHECKER + '#' + (CHECKER_ID[subject] || 'law');
 
 export function decodeLink(v) {
   v = String(v || '').trim();

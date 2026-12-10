@@ -59,7 +59,7 @@ function installCard() {
   const how = { ios: 'On iPhone or iPad: open this page in Safari, tap Share, then “Add to Home Screen”.', android: 'On Android: open this page in Chrome, tap ⋮, then “Install app”.', desktop: 'On a computer: use the install icon at the right of Chrome’s or Edge’s address bar, or the button here.' };
   return card({
     cls: 'install-card', title: 'Install and offline', icon: 'install', sub: 'Put Vayu on your home screen; it opens without internet',
-    actions: S.updateReady ? html`<button type="button" class="btn sm primary" data-act="pwa-update">${icon('sparkles')}Update now</button>` : '',
+    actions: S.updateReady ? html`<button type="button" class="btn sm primary" data-act="pwa-update">${icon('sync')}Update now</button>` : '',
     body: html`<ul class="list">
         ${line(S.offlineReady, S.offlineReady ? 'Works offline' : sw ? 'Preparing the offline copy…' : 'Offline needs a web address', S.offlineReady ? 'Every page, chart and font is saved on this device. Your data always was.' : sw ? 'It finishes in the background on this first visit.' : 'Open it through a local server or a website (see the README), not as a file.')}
         ${line(standalone || S.installed, standalone ? 'Running as an installed app' : S.installed ? 'Installed on this device' : 'Not installed yet', standalone || S.installed ? 'Opens in its own window, from your home screen or app list.' : how[plat])}

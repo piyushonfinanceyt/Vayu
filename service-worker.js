@@ -10,7 +10,7 @@
      plan stay right after midnight while the app is closed. With sync on, install/resume/activate/periodic sync first
      fetch the summary your other devices upload (vayu-widget.json), so the widgets follow what you log elsewhere.
    Bump VERSION when you deploy so installed copies pick up the new files. Your data (IndexedDB) is never touched. */
-const VERSION = 'fc-2026-12-08-2';
+const VERSION = 'fc-2026-12-08-4';
 const FONTS = 'fc-fonts';
 const WIDGET = 'fc-widget';
 const SHELL = [
@@ -19,7 +19,7 @@ const SHELL = [
   './js/main.js', './js/util.js', './js/icons.js', './js/db.js', './js/store.js', './js/model.js', './js/prefs.js',
   './js/router.js', './js/shell.js', './js/components.js', './js/charts.js', './js/palette.js', './js/quicklog.js', './js/timer.js', './js/pwa.js', './js/merge.js', './js/sync.js', './js/replan.js', './js/drill.js', './js/weekly.js', './js/marking.js', './js/focus.js', './js/revise.js', './js/leaks.js', './js/drillui.js', './js/cards.js', './js/whatnow.js', './js/hours.js', './js/content.js', './js/contentui.js', './js/widgets.js', './js/jump.js', './js/dashlayout.js', './js/studyday.js', './js/voice.js', './js/hyper.js', './js/feel.js', './js/live.js', './js/wins.js', './js/talk.js', './js/board.js', './js/motion.js', './js/roll.js', './js/livedays.js', './js/cddock.js', './js/forecast.js', './js/dayclose.js',
   './js/views/parts.js', './js/views/insights.js', './js/views/dashboard.js', './js/views/goals.js', './js/views/study-plan.js', './js/views/daily-log.js',
-  './js/views/subjects.js', './js/views/revision.js', './js/views/mocks.js', './js/views/errors.js', './js/views/notes.js', './js/views/habits.js',
+  './js/views/subjects.js', './js/views/revision.js', './js/views/mocks.js', './js/views/checker.js', './js/views/errors.js', './js/views/notes.js', './js/views/habits.js',
   './js/views/journal.js', './js/views/finance.js', './js/views/health.js', './js/views/run-5k.js', './js/views/level.js', './js/views/resources.js',
   './js/views/calendar.js', './js/views/analytics.js', './js/views/tools.js', './js/views/settings.js',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png', './icons/apple-touch-icon.png', './icons/shortcut-log.png',

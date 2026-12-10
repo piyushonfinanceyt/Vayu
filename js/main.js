@@ -56,7 +56,7 @@ const commands = () => [
   { label: 'What now?', hint: 'The best thing to do right now', icon: 'zap', fn: () => runNow(whatNow(model(), nowMin()).top) },
   { label: 'Brief me about today', hint: 'Voice · today’s goal, blocks and what’s next · V', icon: 'volume', fn: briefMe },
   { label: 'Ask Vayu', hint: 'Voice · ask about your day, start a session, or talk to her · A', icon: 'message', fn: () => openTalk() },
-  { label: 'Quiz me out loud', hint: 'Voice · flashcards and mistakes due today, read aloud', icon: 'sparkles', fn: () => openTalk({ quiz: true }) },
+  { label: 'Quiz me out loud', hint: 'Voice · flashcards and mistakes due today, read aloud', icon: 'volume', fn: () => openTalk({ quiz: true }) },
   { label: hyper.isOpen() ? 'Leave Hyper study' : 'Hyper study mode', hint: 'Full screen · timer, subjects, today’s goal, days left · H', icon: 'maximize', fn: toggleHyper },
   voice.supported() ? { label: voice.on() ? 'Turn the voice off' : 'Turn the voice on', hint: 'Greeting, praise and the daily briefing on this device', icon: voice.on() ? 'volumeX' : 'volume', fn: toggleVoice } : null,
   { label: 'Fill in tonight’s 10 PM log', hint: 'Quick log · L', icon: 'logbook', fn: () => openQuickLog() },
@@ -241,7 +241,7 @@ const celebrate = debounce(() => {
   if (last && !quiet) {
     const gained = Math.round(M.xp - last.xp);
     if (M.level > last.level) toast('Level up · level ' + M.level + ' · ' + String(M.rank ? M.rank.name : '').replace(/^\S+\s/, ''), { icon: 'award', ms: 4500 });
-    else if (gained > 0) toast('+' + gained.toLocaleString('en-IN') + ' XP', { icon: 'sparkles', ms: 1600 });
+    else if (gained > 0) toast('+' + gained.toLocaleString('en-IN') + ' XP', { icon: 'zap', ms: 1600 });
     M.badges.forEach((b, i) => { if (b.on && last.badges[i] === false) toast('Badge unlocked · ' + b.name, { icon: 'trophy', ms: 4500 }); });
   }
   quiet = false;
@@ -268,7 +268,7 @@ function checkRelease() {
 function navNews() {
   if (pref('navNews')) return;
   setPref('navNews', 1);
-  setTimeout(() => toast('New: section chips on long pages, your own shortcuts, and hold + for quick actions', { icon: 'sparkles', ms: 10000, action: { label: 'Set up', fn: () => go('#/settings?nav=1') } }), 1800);
+  setTimeout(() => toast('New: section chips on long pages, your own shortcuts, and hold + for quick actions', { icon: 'info', ms: 10000, action: { label: 'Set up', fn: () => go('#/settings?nav=1') } }), 1800);
 }
 // once per device: the voice is here
 function voiceNews() {

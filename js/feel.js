@@ -17,7 +17,7 @@ import * as focus from './focus.js';
 // ---------- 1. a tick pops ----------
 const TICKS = '[role="checkbox"], .cbx, .hc';
 const isOn = (n) => (n.getAttribute('aria-checked') || n.getAttribute('aria-pressed')) === 'true';
-const POP = [{ transform: 'scale(.8)' }, { transform: 'scale(1.14)', offset: 0.45 }, { transform: 'scale(1)' }];
+const POP = [{ transform: 'scale(.86)' }, { transform: 'scale(1)' }];   // settles in, no overshoot
 const DRAW = [{ strokeDashoffset: 23 }, { strokeDashoffset: 0 }];
 const POP_MS = 420;
 let tk = null, obs = null, endT = 0;

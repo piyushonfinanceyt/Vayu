@@ -18,6 +18,7 @@ const VIEWS = {
   'study-plan': () => import('./views/study-plan.js'),
   log: () => import('./views/daily-log.js'),
   mocks: () => import('./views/mocks.js'),
+  checker: () => import('./views/checker.js'),
   subjects: () => import('./views/subjects.js'),
   revision: () => import('./views/revision.js'),
   errors: () => import('./views/errors.js'),

@@ -3,7 +3,7 @@
 import { html, raw, esc, $, $$, plural, fmtDS, todayStr, diff, now } from './util.js';
 import { icon } from './icons.js';
 import { menu, modal } from './components.js';
-import { resolvedTheme, pref } from './prefs.js';
+import { resolvedTheme, pref, setPrefs } from './prefs.js';
 import * as store from './store.js';
 import * as sync from './sync.js';
 import { errDue } from './drill.js';
@@ -17,6 +17,7 @@ export const ROUTES = [
   { id: 'subjects', title: 'Subjects', short: 'Subjects', icon: 'book', group: 1, sub: '105 chapters across the six papers' },
   { id: 'revision', title: 'Revision', short: 'Revision', icon: 'revision', group: 1, sub: 'R2 and R3 coverage and what to revise next' },
   { id: 'mocks', title: 'Mock Tests', short: 'Mocks', icon: 'mocks', group: 1, sub: '27 full papers, written by hand · all done by 19 Dec' },
+  { id: 'checker', title: 'Paper Checker', short: 'Checker', icon: 'edit', group: 1, sub: 'Claude marks your written papers against the ICAI answers · the marks come back to Vayu and the Error Book' },
   { id: 'errors', title: 'Error Book', short: 'Errors', icon: 'alert', group: 1, sub: 'Every lost mark by paper and error type · review 20 minutes a day' },
   { id: 'notes', title: 'Notes', short: 'Notes', icon: 'notes', group: 1, examHide: true, sub: 'Notes and your formula sheet' },
   { id: 'habits', title: 'Habit Tracker', short: 'Habits', icon: 'habits', group: 1, examHide: true, sub: 'Daily habits, streaks and completion' },
@@ -40,8 +41,14 @@ export { errDue };
 const VALID = (id) => ROUTES.some((r) => r.id === id);
 export const DEFAULT_TABS = ROUTES.filter((r) => r.group === 1).map((r) => r.id);
 export const DEFAULT_BAR = ['dashboard', 'study-plan', 'mocks', 'revision'];
+// a page added after you arranged your tabs joins them once, after the page it follows in ROUTES; then it's yours to move or drop
+const NEW_TABS = ['checker'];
 export function navTabs() {
-  const t = (pref('navTabs') || []).filter((id, i, a) => VALID(id) && a.indexOf(id) === i);
+  const t = (pref('navTabs') || []).filter((id, i, a) => VALID(id) && a.indexOf(id) === i), seen = pref('navSeen') || [], add = NEW_TABS.filter((id) => !seen.includes(id));
+  if (add.length) {
+    if (t.length) add.forEach((id) => { if (t.includes(id)) return; const k = ROUTES.findIndex((r) => r.id === id), j = k > 0 ? t.indexOf(ROUTES[k - 1].id) : -1; t.splice(j >= 0 ? j + 1 : t.length, 0, id); });
+    setPrefs(t.length ? { navTabs: t, navSeen: seen.concat(add) } : { navSeen: seen.concat(add) });
+  }
   return t.length ? t : DEFAULT_TABS.slice();
 }
 export function navBar() {
@@ -94,7 +101,7 @@ export function updateShell(M, routeId) {
   const bm = $('#bottombar [data-act="more-sheet"]');
   if (bm) { if (navBar().includes(routeId)) bm.removeAttribute('aria-current'); else bm.setAttribute('aria-current', 'page'); }
   // counts on tabs and bottom-bar shortcuts: overdue chapters, mocks waiting for marks, mistakes due
-  const setCount = (id, n) => $$('[data-count-for="' + id + '"]').forEach((el) => { el.hidden = !n; el.textContent = n > 99 ? '99+' : n || ''; });
+  const setCount = (id, n) => $$('[data-count-for="' + id + '"]').forEach((el) => { el.hidden = !n; el.textContent = n || ''; });
   setCount('subjects', M.overdueCount);
   setCount('mocks', M.mocks.filter((m) => m.status === 'missed' || (m.status === 'today')).length);
   const due = store.list('errors').filter((e) => errDue(e, M.t)).length;

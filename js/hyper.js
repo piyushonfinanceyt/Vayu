@@ -420,7 +420,7 @@ function timerWas() {
 }
 // … so that afterwards a session that has just started winds up (the ring sweeps round, the figures come up), the
 // figures otherwise roll from what they showed (a new length, a session ended), the thumb slides to the new length,
-// the big button gives a small spring as Start becomes Pause, and the light behind the dial comes up as it starts
+// the big button eases in as Start becomes Pause
 function timerMoves(was) {
   const t = el.querySelector('.hy-timer');
   D = t ? { arc: t.querySelector('[data-ht="arc"]'), head: t.querySelector('[data-ht="head"]'), sec: t.querySelector('[data-ht="sec"]'), digits: t.querySelector('.ht-digits'), mins: +t.dataset.mins || 50 } : null;

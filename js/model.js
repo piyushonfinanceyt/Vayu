@@ -36,7 +36,7 @@ export const AREA_SOURCES = { manual: 'Your check-ins', 'auto:syllabus': 'Chapte
 export const STATUS_TXT = { done: 'Completed', ahead: 'Ahead', ontrack: 'On track', behind: 'Behind', overdue: 'Overdue', upcoming: 'Not started', nodata: 'No data yet', paused: 'Paused' };
 export const STATUS_TONE = { done: 'good', ahead: 'good', ontrack: 'good', behind: 'warn', overdue: 'bad', upcoming: '', nodata: '', paused: '' };
 export const GOAL_CATS = ['Academic', 'Health', 'Career', 'Personal', 'Finance', 'Content'];
-export const CAT_ICON = { Academic: 'cap', Health: 'health', Career: 'briefcase', Personal: 'sparkles', Finance: 'coins', Content: 'video' };
+export const CAT_ICON = { Academic: 'cap', Health: 'health', Career: 'briefcase', Personal: 'user', Finance: 'coins', Content: 'video' };
 
 // =====================================================================================
 // PART 1 - the original game engine
@@ -549,7 +549,7 @@ function computeAll() {
     const ev = evaluate({ hasData, actual, expected, start, deadline, done: g.status === 'done' }, t);
     const status = g.status === 'done' ? 'done' : g.status === 'paused' ? 'paused' : ev.status;
     const risk = status === 'overdue' ? 'high' : status === 'behind' ? ((ev.gap <= -10 || (ev.daysLeft != null && ev.daysLeft <= 14)) ? 'high' : 'medium') : 'low';
-    return { id: g.id, goal: g, title: g.title, category: g.category || 'Personal', icon: CAT_ICON[g.category] || 'sparkles', source: src, sourceLabel: GOAL_SOURCES[src] || (/^lifeArea:/.test(src) ? 'Life area · ' + ((M.areaById[src.slice(9)] || {}).name || '?') : src), progress: actual == null ? 0 : clamp(actual, 0, 100), hasData, expected, model, start, deadline, status, gap: ev.gap, daysLeft: ev.daysLeft, risk, detail };
+    return { id: g.id, goal: g, title: g.title, category: g.category || 'Personal', icon: CAT_ICON[g.category] || 'user', source: src, sourceLabel: GOAL_SOURCES[src] || (/^lifeArea:/.test(src) ? 'Life area · ' + ((M.areaById[src.slice(9)] || {}).name || '?') : src), progress: actual == null ? 0 : clamp(actual, 0, 100), hasData, expected, model, start, deadline, status, gap: ev.gap, daysLeft: ev.daysLeft, risk, detail };
   });
   M.goalCats = GOAL_CATS.filter((c) => M.goals.some((g) => g.category === c));
   Object.assign(M, { GOAL_CATS, CAT_ICON, STATUS_TONE });

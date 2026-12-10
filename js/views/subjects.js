@@ -95,7 +95,7 @@ function sky(M, qW) {
       <span class="sky-l"><b>${w.code}</b> ${w.short} <span class="num">${done}/${n}</span></span></button>`;
   });
   return card({
-    cls: 'hero sky-card', title: 'Chapter sky', icon: 'sparkles', sub: 'Every chapter is a star. It lights at R1, glows at R2 and gets a ring at R3.',
+    cls: 'hero sky-card', title: 'Chapter sky', icon: 'star', sub: 'Every chapter is a star. It lights at R1, glows at R2 and gets a ring at R3.',
     actions: html`<span class="chip">${lit} of ${M.chapters.length} lit${ringed ? ' · ' + ringed + ' ringed' : ''}</span>`,
     body: html`<div class="sky ${qW !== 'all' ? 'has-sel' : ''} ${intro ? 'intro' : ''}">${cls}</div>`
   });

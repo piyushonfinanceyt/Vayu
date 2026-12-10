@@ -117,7 +117,7 @@ function mockCard(M, f) {
     ${textField('mocks', f.id, 'mistakes', f.mistakes, 'Mistakes · weak areas', { pre: 'm', area: true, rows: 2, ph: 'What cost you marks?' })}
     <div class="photos" aria-label="Answer-page photos">${photos.map((p, i) => html`<span class="ph"><img data-blob="${p}" alt="Answer page ${i + 1} of mock #${f.id}" data-act="photo-view"><button type="button" data-act="photo-del" data-id="${f.id}" data-ph="${p}" aria-label="Delete page ${i + 1}">${icon('x')}</button></span>`)}
       <label class="btn sm">${icon('camera')}${photos.length ? 'Add pages' : 'Add answer-page photos'}<input type="file" accept="image/*" multiple class="sr-only" data-change="photos" data-id="${f.id}"></label></div>
-    ${f.status === 'skipped' ? '' : html`<div class="mock-check"><a class="btn sm" href="${checkerLink(f)}" target="_blank" rel="noopener">${icon('sparkles')}Check with Claude</a><small>Photos of your pages and the ICAI answer PDF go in; Claude marks each question. “Send to Vayu” then fills this paper and the Error Book.</small></div>`}
+    ${f.status === 'skipped' ? '' : html`<div class="mock-check"><a class="btn sm" href="${checkerLink(f)}" target="_blank" rel="noopener">${icon('edit')}Check with Claude</a><small>Photos of your pages and the ICAI answer PDF go in; Claude marks each question. “Send to Vayu” then fills this paper and the Error Book.</small></div>`}
     ${rescue}
     <div class="mock-foot"><a class="btn sm ghost" href="#/errors?paper=${encodeURIComponent(f.subject)}&mock=${f.id}">${icon('alert')}Log lost marks</a><span class="small muted">${f.coverage}</span>${f.xp ? chip('+' + fmtN(f.xp) + ' XP') : ''}</div>
   </article>`;
@@ -158,7 +158,7 @@ export default {
   enter(q) { focusId = q.id ? +q.id : null; markingIn = q.marking || null; },
   head(M) {
     const mk = M.mocks.find((x) => x.date === M.t && x.status !== 'skipped');
-    return { title: 'Mock Tests', actions: raw('<button type="button" class="btn" data-act="mk-paste" title="Add a paper Claude marked: copy its “Vayu marking” block first">' + icon('copy') + 'Paste marking</button>' + (mk ? '<a class="btn primary" href="#/mocks?id=' + mk.id + '">' + icon('edit') + 'Today · mock #' + mk.id + ' ' + esc(mk.subject) + '</a>' : '')) };
+    return { title: 'Mock Tests', actions: raw('<a class="btn" href="#/checker">' + icon('edit') + 'Paper Checker</a><button type="button" class="btn" data-act="mk-paste" title="Add a paper Claude marked: copy its “Vayu marking” block first">' + icon('copy') + 'Paste marking</button>' + (mk ? '<a class="btn primary" href="#/mocks?id=' + mk.id + '">' + icon('edit') + 'Today · mock #' + mk.id + ' ' + esc(mk.subject) + '</a>' : '')) };
   },
   render(M) { return html`${stats(M)}${passOutlook(M, { cls: 'ol-card' })}${paperMultiples(M)}<div class="grid">${scorecard(M)}${roster(M)}</div>${testsCard(M)}${series(M)}`; },
   after(root, M) {

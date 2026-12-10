@@ -85,7 +85,7 @@ function play(hrs, from, week) {
   card.animate([{ opacity: 0, transform: 'translateY(18px) scale(.97)' }, { opacity: 1, transform: 'none' }], { duration: DUR.short, easing: EASE });
   // 1. today's cell fills
   fill.animate([{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }], { duration: DUR.roll, delay: 280, easing: SPRING, fill: 'backwards' });
-  today.animate([{ scale: '1' }, { scale: '1.12' }, { scale: '1' }], { duration: 520, delay: 820, easing: EASE });
+  today.animate([{ scale: '1' }, { scale: '1.05' }, { scale: '1' }], { duration: 520, delay: 820, easing: EASE });
   // 2. the hours lift off the cell and land in the week's total, which counts up
   const a = today.getBoundingClientRect(), b = wk.getBoundingClientRect(), c0 = chip.getBoundingClientRect();
   const dx0 = a.left + a.width / 2 - (c0.left + c0.width / 2), dy0 = a.top - (c0.top + c0.height / 2);
@@ -98,7 +98,7 @@ function play(hrs, from, week) {
   ], { duration: 1000, delay: 1000, easing: EASE_IO, fill: 'both' });
   later(1850, () => {
     count(wk, from, week, 650);
-    wk.parentNode.animate([{ scale: '1' }, { scale: '1.08' }, { scale: '1' }], { duration: DUR.base, easing: SPRING_POP });
+    wk.parentNode.animate([{ scale: '1' }, { scale: '1.04' }, { scale: '1' }], { duration: DUR.base, easing: SPRING_POP });
   });
   // 3. the strip moves along a day: the oldest day leaves on the left, tomorrow becomes the one that's next
   run.animate([{ transform: 'none' }, { transform: 'translateX(' + -cw + 'px)' }], { duration: 650, delay: 2500, easing: EASE_IO, fill: 'forwards' });
