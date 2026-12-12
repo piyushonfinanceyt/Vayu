@@ -13,7 +13,7 @@
 :root[data-motion="still"]::view-transition-group(morph), :root[data-motion="still"]::view-transition-old(morph), :root[data-motion="still"]::view-transition-new(morph) { animation: none !important; }
 :root[data-motion="still"] .rv { opacity: 1; transform: none; }
 /* and the views' own "reduce motion" rules (views.css), so Still matches them too */
-:root[data-motion="still"] :is(.anim .cd-ticks i.now b, .anim .cd-base b, .anim .cd-lbls, .j1-run i),
+:root[data-motion="still"] :is(.anim .cd-ticks i.now b, .anim .cd-lbls, .anim .cd-stats, .j1-run i),
 :root[data-motion="still"] .cd-ticks i.now::after, :root[data-motion="still"] .anim .cd-ticks i::before { animation: none !important; }
 :root[data-motion="still"] :is(.fx-ring.fx-on svg, .focus-mode) { animation: none; }
 :root[data-motion="still"] :is(.hyper, .hy-ring.on svg, .hy-pulse.on, .hyper.intro .hy-top, .hyper.intro .hy-panel, .hy-bump,

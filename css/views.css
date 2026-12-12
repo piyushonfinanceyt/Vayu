@@ -13,61 +13,71 @@
 .dsum .value { font-size: 28px; margin: 2px 0 0; }
 .dsum .meter { margin-top: 8px; }
 .dsum .tile-foot { padding-top: 7px; }
-/* the countdown (dashboard.js): days to the next paper in large light figures that roll (roll.js), the clock beside
-   them rolling on the second, the road to the papers as a ruler with one hairline a day, and the plan against your
-   pace. It lays itself out by its own width: stacked in a narrow card, a band when it spans the row (the number and
-   clock on the left, the ruler beside them). Red and green are mixed towards the hero's ink so they stay readable on
-   a dark hero and a light one. */
-.ds-cd { position: relative; container-type: inline-size; gap: 0; --rw-bad: color-mix(in srgb, var(--bad-mark) 72%, var(--on-hero)); --rw-good: color-mix(in srgb, var(--good-mark) 72%, var(--on-hero)); --cd-faint: color-mix(in srgb, var(--on-hero) 24%, transparent); }
+/* the countdown (dashboard.js), laid out as an instrument panel: a header (the paper, and when it starts), the readout
+   (days to the next paper in large light figures that roll, roll.js, and the clock beside them in three cells rolling
+   on the second), the road to the papers as a strip of equal day cells, and three figures along the foot divided by
+   hairlines. It lays itself out by its own width: stacked in a narrow card, a band when it spans the row (the readout
+   on the left, the strip beside it). Red and green are mixed towards the hero's ink so they stay readable on a dark
+   hero and a light one; every other tone is the hero's own ink at a strength. */
+.ds-cd { position: relative; container-type: inline-size; gap: 0;
+  --rw-bad: color-mix(in srgb, var(--bad-mark) 72%, var(--on-hero)); --rw-good: color-mix(in srgb, var(--good-mark) 72%, var(--on-hero));
+  --cd-faint: color-mix(in srgb, var(--on-hero) 17%, transparent); --cd-cell: color-mix(in srgb, var(--on-hero) 7%, transparent); --cd-rule: color-mix(in srgb, var(--on-hero) 15%, transparent); }
 .ds-cd-top { justify-content: space-between; gap: 4px 10px; flex-wrap: wrap; font-size: 12px; font-weight: 500; line-height: 16px; }
 .cd-k { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
 .cd-k svg { width: 15px; height: 15px; flex: none; }
-.cd-when { font-weight: 400; font-variant-numeric: tabular-nums; }
-.cd-in { display: grid; gap: 14px; margin-top: 16px; }
-.ds-cd-main { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 10px 18px; }
+.cd-when { font-weight: 400; color: var(--on-hero-2); font-variant-numeric: tabular-nums; }
+.cd-in { display: grid; gap: 16px; margin-top: 16px; }
+.ds-cd-main { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 12px 18px; }
 .dsum .ds-cd .cd-big { display: inline-flex; align-items: flex-end; gap: 11px; margin: 0; font-size: 62px; font-weight: 400; line-height: .84; letter-spacing: 0; }
 .cd-d { font-weight: 200; letter-spacing: -.055em; font-variant-numeric: tabular-nums; }
 .cd-u { margin-bottom: -.2em; color: var(--on-hero-2); font-size: 13px; line-height: 1.2; }
-.cd-clock { display: inline-flex; align-items: flex-start; gap: 3px; font-variant-numeric: tabular-nums; }
-.cd-unit { display: grid; justify-items: center; gap: 6px; }
-.cd-unit b { font-size: 24px; font-weight: 300; letter-spacing: -.02em; line-height: 1; }
+/* the clock: hours, minutes and seconds each in a quiet cell with its unit under it (no colons) */
+.cd-clock { display: inline-flex; align-items: flex-start; gap: 5px; font-variant-numeric: tabular-nums; }
+.cd-unit { display: grid; justify-items: center; gap: 5px; }
+.cd-unit b { justify-content: center; min-width: 46px; padding: 7px 6px 6px; border-radius: 10px; background: var(--cd-cell); box-shadow: inset 0 0 0 1px var(--cd-rule); font-size: 22px; font-weight: 300; letter-spacing: -.02em; line-height: 1; }
 .cd-unit small { color: var(--on-hero-2); font-size: 11px; line-height: 1; }
-.cd-sep { color: var(--on-hero-2); opacity: .55; font-size: 20px; font-style: normal; font-weight: 200; line-height: 1.1; }
-/* the ruler: each day a column you can point at (its tooltip), the line drawn in the middle of it */
-.cd-ruler { position: relative; min-width: 0; padding-top: 19px; }
-.cd-ticks { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); height: 30px; }
+.cd-sep { display: none; }
+/* the road: one cell a day, each one you can point at (its tooltip) */
+.cd-ruler { position: relative; min-width: 0; padding-top: 20px; }
+.cd-ticks { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); height: 18px; }
 .cd-ticks i { position: relative; display: block; height: 100%; cursor: default; }
-.cd-ticks i::before { content: ''; position: absolute; left: 50%; bottom: 0; width: 2px; height: var(--h, 26%); margin-left: -1px; border-radius: 1px; background: var(--cd-faint); transform-origin: 50% 100%; transition: box-shadow .2s var(--ease); }
-.cd-ticks i.wk { --h: 42%; }
-.cd-ticks i.off { --h: 14%; }
-.cd-ticks i:is(.ok, .part, .miss) { --h: calc((.24 + .58 * var(--v, 0)) * 100%); }
+.cd-ticks i::before { content: ''; position: absolute; inset: 0 1px; border-radius: 2px; background: var(--cd-faint); transform-origin: 50% 100%; outline: 0 solid transparent; outline-offset: 1px; transition: outline-color .2s var(--ease); }
+.cd-ticks i.off::before { background: var(--cd-cell); }
 .cd-ticks i.ok::before { background: var(--on-hero); }
-.cd-ticks i.part::before { background: var(--on-hero-2); }
+.cd-ticks i.part::before { background: color-mix(in srgb, var(--on-hero) 50%, transparent); }
 .cd-ticks i.miss::before { background: var(--rw-bad); }
-.cd-ticks i.ex, .cd-ticks i.fin, .cd-ticks i.now { --h: 100%; }
-.cd-ticks i.ex::before { background: var(--on-hero); }
-.cd-ticks i.fin::before { background: var(--rw-good); }
-.cd-ticks i.now b { position: absolute; left: 50%; bottom: 0; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--on-hero); transform-origin: 50% 100%; }
-.cd-ticks i.now::after { content: ''; position: absolute; left: 50%; top: -3px; width: 7px; height: 7px; margin-left: -3.5px; border-radius: 50%; background: var(--on-hero); box-shadow: 0 0 0 3px var(--hero); }
-.cd-ticks i:hover::before, .cd-ticks i.on::before { box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--on-hero) 26%, transparent); }
-.cd-base { position: relative; height: 2px; margin-top: 5px; border-radius: 1px; background: var(--hero-track); overflow: hidden; }
-.cd-base b { position: absolute; top: 0; bottom: 0; left: 0; border-radius: 1px; background: var(--on-hero); transform-origin: left; }
-.cd-lbls { position: relative; height: 15px; margin-top: 8px; color: var(--on-hero-2); font-size: 11.5px; line-height: 15px; font-variant-numeric: tabular-nums; }
+.cd-ticks i.ex::before { background: repeating-linear-gradient(135deg, var(--on-hero) 0 1.5px, transparent 1.5px 4px); box-shadow: inset 0 0 0 1px var(--on-hero); }
+.cd-ticks i.fin::before { background: color-mix(in srgb, var(--rw-good) 24%, transparent); box-shadow: inset 0 0 0 1.5px var(--rw-good); }
+.cd-ticks i.now::before { background: var(--cd-cell); box-shadow: inset 0 0 0 1.5px var(--on-hero); }
+.cd-ticks i.now b { position: absolute; left: 1px; right: 1px; bottom: 0; border-radius: 2px; background: var(--on-hero); transform-origin: 50% 100%; }
+.cd-ticks i.now::after { content: ''; position: absolute; left: 50%; top: -7px; margin-left: -4px; border: 4px solid transparent; border-bottom: 0; border-top-color: var(--on-hero); }
+.cd-ticks i:hover::before, .cd-ticks i.on::before { outline-width: 2px; outline-color: color-mix(in srgb, var(--on-hero) 34%, transparent); }
+.cd-lbls { position: relative; height: 15px; margin-top: 7px; color: var(--on-hero-2); font-size: 11.5px; line-height: 15px; font-variant-numeric: tabular-nums; }
 .cd-lbls.up { position: absolute; top: 0; left: 0; right: 0; margin: 0; color: var(--on-hero); font-weight: 500; }
 .cd-l { position: absolute; top: 0; white-space: nowrap; }
 .cd-l b { color: var(--on-hero); font-weight: 500; }
 @container (max-width: 519px) { .cd-l.cd-fin { display: none; } }
-/* coming to the page: the ruler rises day by day from the left, the line fills to today, then the labels come in */
-.anim .cd-ticks i::before { animation: cd-rise .6s var(--ease) both; animation-delay: calc(.22s + var(--i) * 8ms); }
-.anim .cd-ticks i.now b { animation: cd-rise .7s var(--ease) .55s both; }
+/* three figures along the foot: a label, the value, one line of context; hairlines between them */
+.cd-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 16px; padding-top: 13px; border-top: 1px solid var(--cd-rule); }
+.cd-s { display: grid; align-content: start; gap: 2px; min-width: 0; padding: 0 12px; }
+.cd-s:first-child { padding-left: 0; }
+.cd-s:last-child { padding-right: 0; }
+.cd-s + .cd-s { border-left: 1px solid var(--cd-rule); }
+.cd-s-k, .cd-s-sub { color: var(--on-hero-2); font-size: 11.5px; line-height: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cd-s-v { color: var(--on-hero); font-size: 19px; font-weight: 500; letter-spacing: -.01em; line-height: 1.2; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cd-s-v small { color: var(--on-hero-2); font-size: 13px; font-weight: 400; }
+/* coming to the page: the strip fills in day by day from the left, today fills to what you've logged, then the labels
+   and the figures come in */
+.anim .cd-ticks i::before { animation: cd-rise .5s var(--ease) both; animation-delay: calc(.2s + var(--i) * 9ms); }
+.anim .cd-ticks i.now b { animation: cd-rise .7s var(--ease) .6s both; }
 @keyframes cd-rise { from { transform: scaleY(0); opacity: 0; } }
-.anim .cd-base b { animation: hy-grow 1.1s var(--ease) .25s both; }
-.anim .cd-lbls { animation: fade-in .6s .75s both; }
-@media (prefers-reduced-motion: reduce) { .cd-ticks i.now::after, .anim :is(.cd-ticks i::before, .cd-ticks i.now b, .cd-base b, .cd-lbls) { animation: none !important; } }
-/* a band, when the card spans the row: number and clock on the left, the ruler beside them */
+.anim :is(.cd-lbls, .cd-stats) { animation: fade-in .6s .7s both; }
+@media (prefers-reduced-motion: reduce) { .anim :is(.cd-ticks i::before, .cd-ticks i.now b, .cd-lbls, .cd-stats) { animation: none !important; } }
+/* a band, when the card spans the row: the readout on the left, the strip beside it, the figures along the foot */
 @container (min-width: 680px) {
   .cd-in { grid-template-columns: auto minmax(0, 1fr); align-items: end; gap: 0 44px; margin-top: 12px; }
   .ds-cd-main { flex-wrap: nowrap; gap: 26px; }
+  .cd-s { padding: 0 18px; }
 }
 /* the written paper's card that folds off the countdown when it moves on to the next paper (dashboard.js paperTurn) */
 .cd-fold { position: absolute; inset: -1px; z-index: 3; display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 16px 18px; border-radius: inherit; background: var(--hero); color: var(--on-hero); transform-origin: 50% 0; backface-visibility: hidden; pointer-events: none; }
@@ -75,8 +85,6 @@
 .cd-fold .value { font-size: clamp(34px, 5vw, 48px); }
 .cd-fold-tick { position: absolute; right: 18px; top: 50%; translate: 0 -50%; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--good-mark); color: #fff; }
 .cd-fold-tick svg { width: 24px; height: 24px; }
-.ds-cd .tile-foot { justify-content: space-between; flex-wrap: wrap; gap: 2px 12px; padding-top: 14px; }
-.ds-cd .tile-foot b { font-weight: 500; color: var(--on-hero); }
 .rw-bad, .rw-good { display: inline-flex; align-items: center; gap: 3px; font-weight: 500; }
 .rw-bad { color: var(--rw-bad); } .rw-good { color: var(--rw-good); }
 .rw-bad svg, .rw-good svg { width: 13px; height: 13px; }
@@ -95,7 +103,7 @@
 }
 @keyframes cd-under { to { opacity: 0; transform: translateY(-8px) scale(.82); } }
 .ds-cd.final { position: relative; overflow: hidden; overflow: clip; }   /* clip, not hidden: a hidden box would be the scroller the number's fade (cd-under) measures against, and it would sit faded */
-.ds-cd.final::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--bad-mark); }
+.ds-cd.final::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: var(--bad-mark); }
 .final-card { margin-top: 14px; }
 .fm-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr) minmax(0, 1.2fr); gap: 14px 26px; }
 .fm-col { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }

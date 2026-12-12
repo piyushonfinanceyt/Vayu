@@ -11,7 +11,7 @@
 /* Exam hall board (tokens.css, board.js): monospaced figures everywhere; the countdown in split-flap cells (amber on
    graphite, a hairline across the middle), the clock's figures in small cells that drop in as they change, and a thin
    line that sweeps along the bottom of the card once a minute */
-:root[data-palette="hall"] :is(.value, .num, .hc-d, .hc-clock, .cd-d, .cd-clock, .ht-digits, .hy-time span, .fx-time span, .hy-hrs > b, .hy-big > b, .fm-big b, .live) { font-family: var(--font-num); letter-spacing: -.02em; }
+:root[data-palette="hall"] :is(.value, .num, .hc-d, .hc-clock, .cd-d, .cd-clock, .cd-s-v, .ht-digits, .hy-time span, .fx-time span, .hy-hrs > b, .hy-big > b, .fm-big b, .live) { font-family: var(--font-num); letter-spacing: -.02em; }
 :root[data-palette="hall"] .dsum .ds-cd .cd-big { font-size: 44px; line-height: 1; }
 :root[data-palette="hall"] .cd-d .flaps { letter-spacing: 0; }
 :root[data-palette="hall"] .ds-cd .lbl { font-family: var(--font-num); font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; }
@@ -240,7 +240,7 @@
    ~, not +: on long pages the jump bar sits between the title and the page. Ledger's pen uses the same.) */
 :root[data-palette="broadsheet"] .page-head h1 { font-family: var(--font-display); font-weight: 500; font-size: clamp(31px, 3.8vw, 44px); letter-spacing: -.012em; }
 :root[data-palette="broadsheet"] .card-head h2 { font-family: var(--font-display); font-size: 16.5px; font-weight: 600; letter-spacing: 0; }
-:root[data-palette="broadsheet"] :is(.value, .hc-d, .hc-clock, .cd-d, .cd-clock, .ht-digits, .hy-time span, .fx-time span, .hy-hrs > b, .hy-big > b, .fm-big b) { font-family: var(--font-display); letter-spacing: -.015em; }
+:root[data-palette="broadsheet"] :is(.value, .hc-d, .hc-clock, .cd-d, .cd-clock, .cd-s-v, .ht-digits, .hy-time span, .fx-time span, .hy-hrs > b, .hy-big > b, .fm-big b) { font-family: var(--font-display); letter-spacing: -.015em; }
 :root[data-palette="broadsheet"] .page-head { position: relative; padding-bottom: 14px; }
 :root[data-palette="broadsheet"] .page-head::before, :root[data-palette="broadsheet"] .page-head::after { content: ''; position: absolute; left: 0; right: 0; background: var(--ink); transform-origin: left; pointer-events: none; }
 :root[data-palette="broadsheet"] .page-head::before { bottom: 4px; height: 2px; }
@@ -255,10 +255,10 @@
 
 /* ================= Night drive ================= */
 /* Synthwave, kept quiet, on the countdown only: a grid floor along the bottom of the card, its lines running to a
-   horizon, and a striped sun half-set on it. The floor is a plane tilted back in perspective whose cross lines travel
+   horizon (the line over the countdown's three figures), and a striped sun half-set on it. The floor is a plane tilted back in perspective whose cross lines travel
    towards you (one square every 3.6 seconds); the sun is painted into the card's own background. Low contrast, so the
    figures stay the focus. */
-:root[data-palette="drive"] .ds-cd { overflow: hidden; overflow: clip; isolation: isolate; --hz: 58px; --sx: 78%;
+:root[data-palette="drive"] .ds-cd { overflow: hidden; overflow: clip; isolation: isolate; --hz: 86px; --sx: 56%;
   --sun-1: color-mix(in srgb, var(--nd-sun-2) var(--nd-sun-a), var(--hero)); --sun-2: color-mix(in srgb, var(--nd-sun-1) var(--nd-sun-a), var(--hero));
   background-color: var(--hero);
   background-image:
