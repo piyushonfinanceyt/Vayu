@@ -1,9 +1,9 @@
 /* App chrome: the route table (single source for nav, More menu, bottom bar, palette and titles), the floating pill nav
    with priority+ overflow, the icon dock, the phone bottom bar, the live countdown pill, notifications and the profile menu. */
-import { html, raw, esc, $, $$, plural, fmtDS, todayStr, diff, now } from './util.js';
+import { html, raw, esc, $, $$, plural, fmtDS, todayStr, diff, now, reducedMotion } from './util.js';
 import { icon } from './icons.js';
 import { menu, modal } from './components.js';
-import { resolvedTheme, pref, setPrefs } from './prefs.js';
+import { resolvedTheme, pref, setPrefs, PALETTES, palettePref } from './prefs.js';
 import * as store from './store.js';
 import * as sync from './sync.js';
 import { errDue } from './drill.js';
@@ -30,7 +30,7 @@ export const ROUTES = [
   { id: 'calendar', title: 'Calendar', short: 'Calendar', icon: 'calendar', group: 2, sub: 'Everything on your timeline' },
   { id: 'analytics', title: 'Analytics', short: 'Analytics', icon: 'analytics', group: 3, sub: 'Readiness, trends and consistency' },
   { id: 'tools', title: 'Tools', short: 'Tools', icon: 'tools', group: 3, sub: 'Focus timer, backup and restore' },
-  { id: 'settings', title: 'Settings', short: 'Settings', icon: 'settings', group: 3, sub: 'Theme, profile, plan targets and XP rules' }
+  { id: 'settings', title: 'Settings', short: 'Settings', icon: 'settings', group: 3, sub: 'Appearance, profile, devices, plan targets and your data' }
 ];
 export const routeById = (id) => ROUTES.find((r) => r.id === id) || ROUTES[0];
 const examOn = () => { const st = store.settings(); return !!st.examMode && todayStr() <= (st.examModeEnd || '2027-01-12'); };
@@ -177,10 +177,22 @@ export function moreSheet(actions) {
   sheet.className = 'sheet';
   sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-modal', 'true'); sheet.setAttribute('aria-label', 'All sections');
   sheet.innerHTML = grp('Study', ROUTES.filter((r) => r.group === 1)) + grp('Life', ROUTES.filter((r) => r.group === 2)) + grp('Insight and system', ROUTES.filter((r) => r.group === 3)) +
-    '<h4>Tools</h4><div class="sheet-grid"><button type="button" data-sheet="palette">' + icon('search') + '<span>Search</span></button><button type="button" data-sheet="timer">' + icon('timer') + '<span>Focus timer</span></button><button type="button" data-sheet="hyper">' + icon('maximize') + '<span>Hyper study</span></button><button type="button" data-sheet="theme">' + icon(resolvedTheme() === 'dark' ? 'sun' : 'moon') + '<span>' + (resolvedTheme() === 'dark' ? 'Light' : 'Dark') + ' theme</span></button></div>';
-  const close = () => { sheet.remove(); scrim.remove(); document.body.classList.remove('modal-open'); };
+    '<h4>Tools</h4><div class="sheet-grid"><button type="button" data-sheet="palette">' + icon('search') + '<span>Search</span></button><button type="button" data-sheet="timer">' + icon('timer') + '<span>Focus timer</span></button><button type="button" data-sheet="hyper">' + icon('maximize') + '<span>Hyper study</span></button><button type="button" data-sheet="theme">' + icon(resolvedTheme() === 'dark' ? 'sun' : 'moon') + '<span>' + (resolvedTheme() === 'dark' ? 'Light' : 'Dark') + ' theme</span></button>' +
+    (actions.colours ? '<button type="button" data-sheet="colours">' + icon('palette') + '<span>Colour theme</span></button>' : '') + '</div>';
+  // it slides back down the way it came (css/shell.css .sheet.out) while the dimming fades; at once with reduce motion
+  const back = document.activeElement;
+  let closed = false;
+  const close = () => {
+    if (closed) return; closed = true;
+    document.body.classList.remove('modal-open');
+    const gone = () => { sheet.remove(); scrim.remove(); };
+    if (reducedMotion()) gone();
+    else { [sheet, scrim].forEach((el) => { el.classList.add('out'); el.style.pointerEvents = 'none'; el.setAttribute('aria-hidden', 'true'); }); setTimeout(gone, 220); }
+    const a = document.activeElement;   // focus goes back to the More button unless something else already took it
+    if (back && back.isConnected && (!a || a === document.body || sheet.contains(a))) { try { back.focus({ preventScroll: true }); } catch (e) { /* gone */ } }
+  };
   scrim.addEventListener('click', close);
-  sheet.addEventListener('click', (e) => { if (e.target.closest('a')) close(); const b = e.target.closest('[data-sheet]'); if (b) { close(); actions[b.dataset.sheet](); } });
+  sheet.addEventListener('click', (e) => { if (e.target.closest('a')) close(); const b = e.target.closest('[data-sheet]'); if (b && actions[b.dataset.sheet]) { close(); actions[b.dataset.sheet](); } });
   sheet.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
   document.body.append(scrim, sheet);
   document.body.classList.add('modal-open');
@@ -203,7 +215,9 @@ export function profileMenu(anchor, M, actions) {
     { label: 'Backup and restore', icon: 'database', href: '#/tools' },
     actions.install ? { label: 'Install the app', hint: 'Opens offline, from your home screen', icon: 'install', fn: actions.install } : null,
     { label: 'Keyboard shortcuts', icon: 'keyboard', kbd: '?', fn: actions.shortcuts },
+    '-',
     { label: (resolvedTheme() === 'dark' ? 'Light' : 'Dark') + ' theme', icon: resolvedTheme() === 'dark' ? 'sun' : 'moon', kbd: 'T', fn: actions.theme },
+    actions.colours ? { label: 'Colour theme', hint: ((PALETTES.find((p) => p.id === palettePref()) || {}).name || 'Vayu') + ' · ' + PALETTES.length + ' to choose from', icon: 'palette', fn: actions.colours } : null,
     actions.voice ? { label: actions.voice.on ? 'Turn the voice off' : 'Turn the voice on', hint: 'Greeting, praise and the daily briefing', icon: actions.voice.on ? 'volumeX' : 'volume', fn: actions.voice.fn } : null
   ].filter(Boolean), { align: 'end' });
 }

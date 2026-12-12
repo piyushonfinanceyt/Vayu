@@ -2,6 +2,8 @@
    Rendering keeps the field you are typing in, its caret, the scroll position and open <details>;
    entering a tab slides it in from the side you're moving towards in your tab order (View Transitions where
    supported), plays the enter animations once, and eases in the cards below the fold as they scroll into view.
+   A redraw of the same page keeps things moving rather than jumping (fx.js): a selected pill slides to its new
+   option, list items glide to their new places, chart bars ease to their new values, scrolled boxes stay put.
    Long pages get the jump bar (jump.js). */
 import { $, $$, esc, raw, reducedMotion, fmtLong, todayStr, asOf } from './util.js';
 import { icon } from './icons.js';
@@ -12,6 +14,7 @@ import { ROUTES, routeById, updateShell, navOrder } from './shell.js';
 import { setPref } from './prefs.js';
 import * as jump from './jump.js';
 import * as live from './live.js';
+import * as fx from './fx.js';
 
 const VIEWS = {
   dashboard: () => import('./views/dashboard.js'),
@@ -38,7 +41,7 @@ const VIEWS = {
 };
 const NEXT = {};
 const cache = {};
-let cur = { id: null, q: {} }, view = null, rendered = false, renderSeq = 0, dir = '';
+let cur = { id: null, q: {} }, view = null, rendered = false, renderSeq = 0, dir = '', navTr = null;
 export const current = () => cur;
 export const currentView = () => view;
 
@@ -168,7 +171,8 @@ function revealBelowFold(page) {
 export function render(mode) {
   if (!view) return;
   const M = model(), r = routeById(cur.id), enter = mode === 'enter';
-  const vt = enter && rendered && !!document.startViewTransition && !reducedMotion() && !document.hidden;
+  // (not while a theme change is revealing itself: that one is a whole-page picture of its own, fx.js)
+  const vt = enter && rendered && !!document.startViewTransition && !reducedMotion() && !document.hidden && !document.documentElement.classList.contains('vt-theme');
   resetSpecs();
   const body = String(view.render(M, cur.q));
   // without View Transitions the page itself slides in from the side you're moving towards
@@ -187,11 +191,14 @@ export function render(mode) {
     if (applied || token !== renderSeq) return;
     applied = true;
     const before = liveOn ? live.snap(main) : null;
+    // a redraw of the same page (fx.js): selected pills slide, list items glide, chart bars settle, scrolled boxes keep their place
+    const kept = !enter && !slide ? fx.snapshot(main) : null;
     withFocus(() => { main.innerHTML = markup; });
     if (enter && ry == null) window.scrollTo(0, 0);
     const page = $('.page', main);
     if (enter) countUp(main);
     drawAll(main, enter);
+    if (enter) fx.entrance(main);
     if (before) live.play(main, before); else live.reset();
     if (view.after) { try { view.after(page, M, cur.q, enter); } catch (e) { console.error(e); } }
     try { jump.build(main, r.id); } catch (e) { console.error(e); }
@@ -200,6 +207,7 @@ export function render(mode) {
     document.title = (r.id === 'dashboard' ? '' : r.title + ' · ') + 'Vayu';
     if (!enter && window.scrollY !== y) window.scrollTo(0, y);
     if (ry != null) window.scrollTo(0, Math.min(ry, document.documentElement.scrollHeight - innerHeight));   // last, once the page is complete
+    if (kept) fx.settle(main, kept);   // measured once the page is complete and back where it was
     if (mv) {
       let to = null;
       try { to = main.querySelector('[data-morph="' + CSS.escape(mv.key) + '"]'); } catch (e) { to = null; }
@@ -208,11 +216,18 @@ export function render(mode) {
   };
   if (vt) {
     try {
-      document.documentElement.dataset.nav = dir || 'none';
+      const html = document.documentElement;
+      html.dataset.nav = dir || 'none';
       if (mv) mv.el.style.viewTransitionName = 'morph';
       const tr = document.startViewTransition(apply);
       // a skipped or aborted transition (newer navigation, hidden window) must never leave the old page on screen
       [tr.ready, tr.finished].forEach((p) => p && p.catch(() => {}));
+      // while the page slides in, a theme change is instant (fx.themeSwap)
+      html.classList.add('vt-nav');
+      const navOff = () => { if (tr === navTr) { navTr = null; html.classList.remove('vt-nav'); } };
+      navTr = tr;
+      tr.finished.catch(() => {}).then(navOff);
+      setTimeout(navOff, 1500);
       if (mv) {
         // names come off when it ends, and in any case soon after: a name left behind would stop the next transition
         const off = () => { mv.el.style.viewTransitionName = ''; if (landed) landed.style.viewTransitionName = ''; };

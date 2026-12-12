@@ -82,7 +82,11 @@ a.chip::after, button.chip::after { content: ''; position: absolute; inset: -8px
 .icon-btn[aria-disabled="true"] { opacity: .35; pointer-events: none; }
 
 /* segmented control (also the in-page tabs) */
-.seg { display: inline-flex; align-items: center; gap: 2px; padding: 4px; border-radius: var(--r-pill); background: var(--soft); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.seg { position: relative; isolation: isolate; display: inline-flex; align-items: center; gap: 2px; padding: 4px; border-radius: var(--r-pill); background: var(--soft); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+/* sliding selection (fx.js): the selected pill slides to the new option; while it travels, the option it's heading for
+   leaves its own fill to the slider, which sits under the labels */
+.seg-glide { position: absolute; z-index: -1; pointer-events: none; transform-origin: 0 0; box-sizing: border-box; }
+.seg .seg-to { background: transparent !important; box-shadow: none !important; border-color: transparent !important; }
 .seg::-webkit-scrollbar { display: none; }
 .seg button, .seg a { min-height: 32px; padding: 5px 14px; border-radius: var(--r-pill); font-size: 13px; color: var(--ink-2); white-space: nowrap; text-decoration: none; display: inline-flex; align-items: center; gap: 6px; }
 .seg button:hover, .seg a:hover { color: var(--ink); }

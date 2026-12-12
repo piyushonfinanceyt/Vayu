@@ -2,6 +2,14 @@
    plus the overlay layer (toast with Undo, popover menu, modal, form, confirm) and count-up numbers. */
 import { html, raw, esc, $, $$, clamp01, reducedMotion } from './util.js';
 import { icon } from './icons.js';
+import { EASE } from './motion.js';
+
+// an overlay on its way out: it fades (css/motion.css, .out) and is gone a moment later; at once with reduce motion
+function leave(el, ms) {
+  if (reducedMotion() || !el.isConnected) { el.remove(); return; }
+  el.classList.add('out'); el.setAttribute('aria-hidden', 'true'); el.style.pointerEvents = 'none';
+  setTimeout(() => el.remove(), ms);
+}
 
 // ---------- building blocks (all return Raw markup) ----------
 export function card(o) {
@@ -79,16 +87,30 @@ export function toast(msg, o = {}) {
   el.setAttribute('role', o.tone === 'bad' ? 'alert' : 'status');
   el.innerHTML = String(icon(o.icon || (o.tone === 'bad' ? 'alert' : o.tone === 'warn' ? 'info' : 'checkCircle'))) + '<span>' + esc(msg) + '</span>';
   if (o.action) { const b = document.createElement('button'); b.type = 'button'; b.textContent = o.action.label; b.addEventListener('click', () => { o.action.fn(); kill(); }); el.appendChild(b); }
-  box.appendChild(el);
+  room(box, () => { box.appendChild(el); while (box.children.length > 3) box.firstElementChild.remove(); });
   let gone = false;
-  const kill = () => { if (gone) return; gone = true; el.classList.add('out'); setTimeout(() => el.remove(), 220); };
+  const kill = () => { if (gone) return; gone = true; el.classList.add('out'); setTimeout(() => room(box, () => el.remove()), 200); };
   setTimeout(kill, o.ms || (o.action ? 6000 : 2600));
-  while (box.children.length > 3) box.firstElementChild.remove();
+}
+// the toasts already showing move over smoothly when one arrives or leaves, instead of jumping
+function room(box, change) {
+  const was = reducedMotion() ? null : new Map([...box.children].map((c) => [c, c.getBoundingClientRect().top]));
+  change();
+  if (!was) return;
+  [...box.children].forEach((c) => {
+    const t = was.get(c), d = t == null ? 0 : t - c.getBoundingClientRect().top;
+    if (Math.abs(d) > 1) try { c.animate([{ translate: '0 ' + d.toFixed(1) + 'px' }, { translate: '0 0' }], { duration: 300, easing: EASE }); } catch (e) { /* no animations */ }
+  });
 }
 
 // ---------- popover menu ----------
 let openPop = null, popAnchor = null;
-export function closeMenu() { if (openPop) { openPop.remove(); openPop = null; if (popAnchor) { popAnchor.setAttribute('aria-expanded', 'false'); popAnchor = null; } } }
+export function closeMenu() {
+  if (!openPop) return;
+  const el = openPop; openPop = null;
+  if (popAnchor) { popAnchor.setAttribute('aria-expanded', 'false'); popAnchor = null; }
+  leave(el, 120);
+}
 export const menuOpen = () => !!openPop;
 export function menu(anchor, items, o = {}) {
   if (openPop && popAnchor === anchor) { closeMenu(); return; }
@@ -146,9 +168,11 @@ export function modal(o) {
   document.body.appendChild(scrim);
   document.body.classList.add('modal-open');
   const dlg = $('.modal', scrim);
+  let closed = false;
   const close = (v) => {
-    if (!scrim.isConnected) return;
-    scrim.remove(); stack.splice(stack.indexOf(api), 1);
+    if (closed || !scrim.isConnected) return;
+    closed = true;
+    leave(scrim, 160); stack.splice(stack.indexOf(api), 1);
     if (!stack.length) document.body.classList.remove('modal-open');
     if (prevFocus && prevFocus.focus) try { prevFocus.focus({ preventScroll: true }); } catch (e) { /* element gone */ }
     if (o.onClose) o.onClose(v);

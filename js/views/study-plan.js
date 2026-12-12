@@ -1,11 +1,13 @@
-/* Study Plan: all 110 days (Study / Revision / Mock / Buffer / Exam). Mission briefing for the selected day, the chapters
+/* Study Plan: all 110 days (Study / Revision / Mock / Buffer / Exam). Mission briefing for the selected day (with the
+   day clock: its timetable on a 24-hour ring, a live hand on today), the chapters
    planned for it, mark the day Done / Partial / Missed with hours and pages, the 8 phases, every day by week with a
    day-type filter, and how the plan works. Same targets and rules as the original "Today" tab. */
-import { html, raw, esc, fmt1, fmtN, fmtD, fmtDS, fmtDL, plural, diff, addDays, isDate, typeName } from '../util.js';
+import { html, raw, esc, fmt1, fmtN, fmtD, fmtDS, fmtDL, plural, diff, addDays, isDate, typeName, fmtClock, nowMin } from '../util.js';
 import { icon } from '../icons.js';
 import { card, chip, meter, seg, status } from '../components.js';
 import { replan, PACES, paceNow } from '../replan.js';
-import { spot } from '../charts.js';
+import { spot, dayClock } from '../charts.js';
+import { dur } from '../studyday.js';
 import { recSeg, numField, hoursStepper, planText, dayStatusChip, typeChip, TYPE_ICON } from './parts.js';
 import { pref, setPref, isOpen } from '../prefs.js';
 import { go, renderSoon } from '../router.js';
@@ -35,6 +37,51 @@ function briefing(M, d) {
   const row = (ic, label, body) => html`<dt>${icon(ic)}${label}</dt><dd>${body}</dd>`;
   return html`<dl class="brief">${row('target', 'Today’s target', targetTxt(d))}${row('book', 'Main quest', planText(d.main))}${row('reading', 'Side quest', planText(d.side))}${row('mocks', 'Full paper', d.boss || mk ? html`<b style="font-weight:500">${mockTxt}</b>` : html`<span class="muted">${mockTxt}</span>`)}${row('revision', 'Revision dose', d.rev)}${row('dumbbell', 'Workout', d.workout + (d.run ? '  →  ' + d.run.workout : ''))}${row('clock', 'Countdown', left)}</dl>`;
 }
+// ---------- the day clock: the selected day's timetable (model.js timetable, the same blocks as the Dashboard) on a
+// 24-hour ring, midnight at the top, plus sleep. On today a hand shows the time and moves every minute while the page
+// is open; it stops when you leave the page or pick another day. ----------
+// Sleep is 8 h from 11 PM ("What now?" says sleep from 11 PM; the earliest block is the 8 AM run). The exam-week days
+// of the plan say "sleep at 10 PM", and the day's own words win (after the 10 PM log).
+function sleepFrom(d) { const m = /sleep at (\d{1,2})(?::(\d\d))?\s*PM/i.exec([d.main, d.side, d.rev].join(' ')); return m ? (12 + (+m[1] % 12)) * 60 + (+m[2] || 0) : 23 * 60; }
+let clockLive = null, clockT = 0;
+function clockArcs(M, date) {
+  const blocks = M.timetable(date), d = M.dayByDate[date];
+  const arcs = blocks.map((b) => ({ from: b.from, end: b.end, label: b.label, title: b.title, kind: b.kind, short: b.label.replace(/^Block /, ''), tip: [b.label + ' · ' + fmtClock(b.from) + '–' + fmtClock(b.end), b.title, dur(b.dur)] }));
+  // sleep starts once the evening's last block (the 10 PM log) is done
+  if (blocks.length) { const s = Math.max(sleepFrom(d), ...blocks.filter((b) => b.from >= 18 * 60).map((b) => b.end)); arcs.push({ from: s, end: s + 480, label: 'Sleep', title: 'Lights out, phone away', kind: 'sleep', short: 'Sleep', tip: ['Sleep · ' + fmtClock(s) + '–' + fmtClock(s + 480 - 1440), 'Lights out, phone away', '8 h'] }); }
+  return arcs;
+}
+const clockNow = (arcs, n) => {
+  const b = arcs.find((a) => a.kind !== 'sleep' && n >= a.from && n < a.end), s = arcs.find((a) => a.kind === 'sleep');
+  return b ? b.label : s && (n >= s.from || n < s.end - 1440) ? 'Sleep' : 'Between blocks';
+};
+function dayClockFig(M, d) {
+  const arcs = clockArcs(M, d.date), today = d.date === M.t && arcs.length, n = nowMin();
+  clockLive = today ? arcs : null;
+  const planned = arcs.filter((a) => a.kind === 'study' || a.kind === 'mock' || a.kind === 'revision').reduce((s, a) => s + (a.end - a.from), 0);
+  const svg = dayClock({
+    arcs, fmtClock, live: !!today, now: today ? n : null,
+    center: !arcs.length ? ['No timetable', ''] : today ? [fmtClock(n), clockNow(arcs, n)] : [fmtDS(d.date), dur(planned) + ' of study'],
+    ariaLabel: arcs.length ? 'The day on a 24-hour clock: ' + arcs.map((a) => a.label + ' ' + fmtClock(a.from) + ' to ' + fmtClock(a.end)).join(', ') + (today ? '. Now ' + fmtClock(n) + '.' : '') : 'No timetable for this day',
+    caption: 'Timetable for ' + fmtDL(d.date)
+  });
+  // the key names only what this day has; workouts, the 10 PM log and short tasks share one step
+  const has = new Set(arcs.map((a) => (a.kind === 'workout' || a.kind === 'log' ? 'other' : a.kind)));
+  const keys = [['study', 'Study'], ['mock', 'Timed writing or paper'], ['revision', 'Marking or revision'], ['other', 'Workout and short tasks'], ['sleep', 'Sleep']].filter(([k]) => has.has(k));
+  return html`<figure class="dc-fig">${svg}${arcs.length ? html`<figcaption class="legend">${keys.map(([k, t]) => html`<span><i class="key dc-k k-${k}"></i>${t}</span>`)}</figcaption>` : html`<figcaption class="hint" style="text-align:center">No timetable for this day.</figcaption>`}</figure>`;
+}
+// the hand and the time in the middle, once a minute on the minute; nothing to find means the page or day changed
+function tickClock() {
+  clearTimeout(clockT);
+  const svg = document.querySelector('.page[data-view="study-plan"] .dc[data-live]');
+  if (!svg || !clockLive) return;
+  const n = nowMin(), h = svg.querySelector('.dc-hand'), big = svg.querySelector('.dc-big'), small = svg.querySelector('.dc-small');
+  if (h) h.setAttribute('transform', 'rotate(' + (n / 4).toFixed(1) + ' 130 130)');
+  if (big) big.textContent = fmtClock(n);
+  if (small) small.textContent = clockNow(clockLive, n);
+  clockT = setTimeout(tickClock, 60000 - (Date.now() % 60000) + 50);
+}
+
 function chaptersFor(M, d) {
   const list = M.chapters.filter((c) => c.planned === d.date);
   if (!list.length) return html`<p class="muted small">No new chapters planned for this day. Use it for revision, the full paper and the error book.</p>`;
@@ -120,7 +167,7 @@ export default {
   // ?catchup=1 (the Dashboard's overdue rescue → Details) opens the page at the Catch up card
   enter(q) { if (isDate(q.date)) sel = q.date; cuOnEnter = !!q.catchup; },
   // after a tick, so the jump bar is in place and the card lands below it
-  after() { if (!cuOnEnter) return; cuOnEnter = false; setTimeout(() => { const el = document.getElementById('catch-up'); if (el) el.scrollIntoView({ block: 'start' }); }, 0); },
+  after() { tickClock(); if (!cuOnEnter) return; cuOnEnter = false; setTimeout(() => { const el = document.getElementById('catch-up'); if (el) el.scrollIntoView({ block: 'start' }); }, 0); },
   head(M, q) {
     const date = pickDate(M, q), d = M.dayByDate[date];
     return { title: 'Study Plan', sub: raw(esc(M.days.length + ' days · ' + fmtDS(M.FIRST) + ' – ' + fmtDS(M.LAST) + ' · ') + esc(M.act)), actions: raw((date !== M.t && M.t >= M.FIRST && M.t <= M.LAST ?'<a class="btn" href="#/study-plan?date=' + M.t + '">' + icon('calendar') + 'Today</a>' : '') + '<button type="button" class="btn primary" data-act="quicklog" data-date="' + (d && date <= M.t ? date : M.t) + '">' + icon('logbook') + '10 PM log</button>') };
@@ -132,7 +179,7 @@ export default {
       <div class="dn"><b>${d.jNum ? 'Day ' + d.jNum + ' of ' + M.journey.days : d.label} · ${fmtDL(date)}</b><span>${typeName(d.type)} · ${d.phase}${date === M.t ? ' · today' : ''}</span></div>
       <a class="icon-btn" href="#/study-plan?date=${addDays(date, 1)}" ${raw(date >= M.LAST ? 'aria-disabled="true" tabindex="-1"' : '')} aria-label="Next day">${icon('chevR')}</a>
       <input type="date" class="in sm" data-nav-date="study-plan" min="${M.FIRST}" max="${M.LAST}" value="${date}" aria-label="Pick a day">${typeChip(d.type)}</section>`;
-    const brief = card({ cls: 'span-7', title: 'Mission briefing', icon: 'flag', sub: fmtDL(date), body: html`${briefing(M, d)}<h3 class="sub-h">Chapters planned for this day${M.overdueCount && date === M.t ? html` · <a class="chip bad" href="#/subjects?flag=overdue">${icon('alert')}${M.overdueCount} overdue</a>` : ''}</h3>${chaptersFor(M, d)}` });
+    const brief = card({ cls: 'span-7', title: 'Mission briefing', icon: 'flag', sub: fmtDL(date), body: html`<div class="dc-wrap"><div class="dc-grid">${briefing(M, d)}${dayClockFig(M, d)}</div></div><h3 class="sub-h">Chapters planned for this day${M.overdueCount && date === M.t ? html` · <a class="chip bad" href="#/subjects?flag=overdue">${icon('alert')}${M.overdueCount} overdue</a>` : ''}</h3>${chaptersFor(M, d)}` });
     return html`${nav}${catchUpCard(M)}<div class="grid">${brief}${dayLogCard(M, d)}</div><div class="grid">${phasesCard(M)}${weekSummary(M, d)}</div><div class="grid">${daysCard(M, date)}</div>${howCard(M)}`;
   },
   step(dir) { if (!sel) return; const n = addDays(sel, dir); if (n >= FIRST_DAY && n <= LAST_DAY) go('#/study-plan?date=' + n); },

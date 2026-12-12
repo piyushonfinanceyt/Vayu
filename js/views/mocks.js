@@ -5,7 +5,7 @@
 import { html, raw, esc, fmt1, fmtN, fmtD, fmtDS, fmtDL, plural, diff, pct, sortBy, uid, $, $$, isDate } from '../util.js';
 import { icon } from '../icons.js';
 import { card, chip, status, tile, empty, toast, confirm, modal, form } from '../components.js';
-import { spot, bullet } from '../charts.js';
+import { spot, bullet, slopes } from '../charts.js';
 import { numField, textField, bind } from './parts.js';
 import { isOpen } from '../prefs.js';
 import { paperMultiples, passOutlook } from './insights.js';
@@ -93,6 +93,34 @@ function roster(M) {
   });
 }
 
+// ---------- then and now: each paper's first full paper against its latest, on one 0-100 scale ----------
+// Small multiples, one panel per paper, against the pass band (0-40, grey) and the paper's checkpoint target now (dashed).
+function thenAndNow(M) {
+  const pass = P(M.st.passLine);
+  const panels = M.worlds.map((w) => {
+    const taken = sortBy(w.fights.filter((f) => f.score != null), (f) => f.date), tgt = P(w.nextTarget), n = taken.length;
+    const base = { code: w.code, short: w.short, c: w.c, target: tgt };
+    if (n < 2) {
+      const nx = w.fights.find((f) => f.score == null && f.status !== 'skipped' && f.date >= M.t);
+      return Object.assign(base, { note: n ? '1 paper so far' : 'No paper yet', meta: (nx ? 'next ' + fmtDS(nx.date) : 'no paper left') + ' · target ' + tgt, say: w.code + ' ' + w.short + ': ' + (n ? 'one paper marked' : 'no paper marked') + ', a second shows the change' });
+    }
+    const a = taken[0], b = taken[n - 1], va = a.score * 100, vb = b.score * 100, d = Math.round(vb) - Math.round(va);
+    const change = d > 0 ? { text: '+' + d + ' · up', tone: 'good' } : d < 0 ? { text: '−' + -d + ' · down', tone: 'bad' } : { text: 'no change', tone: '' };
+    const tip = (f, v, what) => [w.code + ' ' + w.short + ' · ' + what, 'Mock #' + f.id + ' · ' + fmtD(f.date), Math.round(v) + ' marks · target then ' + P(f.target) + (v < pass ? ' · below pass' : '')];
+    return Object.assign(base, {
+      first: { v: va, date: a.date, tip: tip(a, va, 'first paper') }, last: { v: vb, date: b.date, tip: tip(b, vb, 'latest paper').concat([(d >= 0 ? '+' : '−') + Math.abs(d) + ' since the first']) },
+      change, meta: plural(n, 'paper') + ' · target ' + tgt,
+      say: w.code + ' ' + w.short + ': first paper ' + Math.round(va) + ' on ' + fmtDS(a.date) + ', latest ' + Math.round(vb) + ' on ' + fmtDS(b.date) + ', ' + change.text + ', target ' + tgt
+    });
+  });
+  const any = panels.some((p) => p.first);
+  return card({
+    cls: 'sl-card', id: 'then-and-now', title: 'Then and now', icon: 'up', sub: 'Your first full paper in each subject against your latest, on the same 0–100 scale',
+    actions: html`<span class="legend" style="margin:0"><span><i class="key sl-band-k"></i>below pass ${pass}</span><span><i class="key dash" style="--c:var(--ink-3)"></i>target now</span></span>`,
+    body: html`${any ? '' : html`<p class="hint" style="margin:0 0 12px">Mark two full papers in a paper to see the change.${M.boss.next ? html` <a href="#/mocks?id=${M.boss.next.id}">Next: mock #${M.boss.next.id}, ${fmtD(M.boss.next.date)}</a>` : ''}</p>`}${slopes(panels, { pass, caption: 'First and latest full paper per subject' })}`
+  });
+}
+
 function mockCard(M, f) {
   const w = M.WMAP[f.subject], st = M.st;
   const ni = (key, label, max, step) => numField('mocks', f.id, key, f[key], label, { pre: 'm', max, step: step || 1, sm: true });
@@ -160,7 +188,7 @@ export default {
     const mk = M.mocks.find((x) => x.date === M.t && x.status !== 'skipped');
     return { title: 'Mock Tests', actions: raw('<a class="btn" href="#/checker">' + icon('edit') + 'Paper Checker</a><button type="button" class="btn" data-act="mk-paste" title="Add a paper Claude marked: copy its “Vayu marking” block first">' + icon('copy') + 'Paste marking</button>' + (mk ? '<a class="btn primary" href="#/mocks?id=' + mk.id + '">' + icon('edit') + 'Today · mock #' + mk.id + ' ' + esc(mk.subject) + '</a>' : '')) };
   },
-  render(M) { return html`${stats(M)}${passOutlook(M, { cls: 'ol-card' })}${paperMultiples(M)}<div class="grid">${scorecard(M)}${roster(M)}</div>${testsCard(M)}${series(M)}`; },
+  render(M) { return html`${stats(M)}${passOutlook(M, { cls: 'ol-card' })}${paperMultiples(M)}${thenAndNow(M)}<div class="grid">${scorecard(M)}${roster(M)}</div>${testsCard(M)}${series(M)}`; },
   after(root, M) {
     paintPhotos(root);
     forecast.watch(root, M);

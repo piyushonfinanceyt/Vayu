@@ -15,16 +15,19 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230b0b0a'/%3E%3Cpath d='M6 8l7.47 16L20.93 8' fill='none' stroke='%23f4f3ee' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='26.27' cy='6.53' r='2.4' fill='%23f4f3ee'/%3E%3C/svg%3E">
 <script>
-  // apply the saved theme before first paint ('system' follows the device; under Dawn to night it follows the clock)
+  // apply the saved theme before first paint ('system' follows the device; under Dawn to night it follows the clock),
+  // the colour theme with its own font if it has one (keep in step with PALETTES and FONTS in js/prefs.js) and the motion level (js/fx.js)
   (function () {
-    var t = 'system', p = '', r = document.documentElement;
-    try { var o = JSON.parse(localStorage.getItem('fc.prefs') || '{}') || {}; t = o.theme || 'system'; p = o.palette || ''; } catch (e) {}
+    var t = 'system', p = '', m = '', r = document.documentElement;
+    try { var o = JSON.parse(localStorage.getItem('fc.prefs') || '{}') || {}; t = o.theme || 'system'; p = o.palette || ''; m = o.motion || ''; } catch (e) {}
     var h = new Date().getHours(), ph = h >= 5 && h < 11 ? 'morning' : h >= 11 && h < 17 ? 'day' : h >= 17 && h < 20 ? 'evening' : 'night';
     if (t !== 'light' && t !== 'dark') t = p === 'dawn' ? (ph === 'night' ? 'dark' : 'light') : window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
     r.setAttribute('data-theme', t);
-    if (/^(summer|orchid|granite|hall|dawn|ledger|winter|monsoon)$/.test(p)) r.setAttribute('data-palette', p);
+    if (/^(summer|orchid|granite|hall|dawn|ledger|winter|monsoon|chai|blueprint|aurora|sakura|broadsheet|drive|contrast|oled)$/.test(p)) r.setAttribute('data-palette', p);
     if (p === 'dawn') r.setAttribute('data-phase', ph);
-    if (p === 'hall') { var l = document.createElement('link'); l.id = 'font-hall'; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap'; document.head.appendChild(l); }
+    if (m === 'calm' || m === 'still') r.setAttribute('data-motion', m);
+    var F = { hall: 'family=IBM+Plex+Mono:wght@400;500', broadsheet: 'family=Newsreader:opsz,wght@6..72,300..600' };
+    if (F[p]) { var l = document.createElement('link'); l.id = 'font-' + p; l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?' + F[p] + '&display=swap'; document.head.appendChild(l); }
   })();
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -36,6 +39,8 @@
 <link rel="stylesheet" href="css/components.css">
 <link rel="stylesheet" href="css/charts.css">
 <link rel="stylesheet" href="css/views.css">
+<link rel="stylesheet" href="css/themes.css">
+<link rel="stylesheet" href="css/motion.css">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>

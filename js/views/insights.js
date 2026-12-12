@@ -17,7 +17,7 @@ export function studyHeatmap(M, o = {}) {
   const phases = M.phases.map((p, i) => ({ name: p.name, short: SHORT_PHASE[i] || p.name, from: p.from, to: p.to }));
   return spot(o.id || 'heat', 'heatmap', { days, today: M.t, phases, height: o.height || 230, ariaLabel: 'Study hours against target for every plan day, ' + fmtDS(M.FIRST) + ' to ' + fmtDS(M.LAST) });
 }
-export const heatLegend = () => html`<div class="legend"><span><i class="key ln"></i>not logged</span><span><i class="key l1"></i>&lt; 30%</span><span><i class="key l2"></i>30–59%</span><span><i class="key l3"></i>60–89%</span><span><i class="key l4"></i>≥ 90% of target</span><span><i class="key hatch"></i>coming up</span><span><i class="key" style="--c:transparent;border:2px solid var(--bad-mark)"></i>today</span></div>`;
+export const heatLegend = () => html`<div class="legend"><span><i class="key l0"></i>not logged</span><span><i class="key l1"></i>&lt; 30%</span><span><i class="key l2"></i>30–59%</span><span><i class="key l3"></i>60–89%</span><span><i class="key l4"></i>≥ 90% of target</span><span><i class="key hatch"></i>coming up</span><span><i class="key" style="--c:transparent;border:2px solid var(--bad-mark)"></i>today</span></div>`;
 
 export function paperMultiples(M, o = {}) {
   const st = M.st, from = M.mocks[0].date, to = sortBy(M.mocks, (m) => m.date).pop().date;

@@ -17,7 +17,7 @@ function grid(M, month, sel) {
     let row = '';
     for (let k = 0; k < 7; k++) {
       const date = addDays(start, w * 7 + k), inM = date.slice(0, 7) === first.slice(0, 7), d = M.dayByDate[date];
-      const lvl = d ? (d.score === -2 ? '' : d.score === -1 ? 'n' : d.score >= 0.9 ? '4' : d.score >= 0.6 ? '3' : d.score >= 0.3 ? '2' : '1') : '';
+      const lvl = d ? (d.score === -2 ? '' : d.score === -1 ? '0' : d.score >= 0.9 ? '4' : d.score >= 0.6 ? '3' : d.score >= 0.3 ? '2' : '1') : '';
       const parts = [fmtDL(date)];
       if (d) parts.push(typeName(d.type) + (d.logged ? ' · ' + fmt1(d.rec.hrs) + ' of ' + fmt1(d.target) + ' h' : d.date <= M.t ? ' · not logged' : ''));
       if (d && d.boss) parts.push('full paper');
@@ -53,7 +53,7 @@ export default {
     const sel = pref('calSel') || M.t, month = pref('calMonth') || monthStart(sel);
     const cal = card({ cls: 'span-8', title: MONL[parse(month).getMonth()] + ' ' + month.slice(0, 4), icon: 'calendar',
       actions: html`<button type="button" class="btn sm ghost" data-act="cal-today">Today</button><button type="button" class="icon-btn" data-act="cal-month" data-dir="-1" aria-label="Previous month">${icon('chevL')}</button><button type="button" class="icon-btn" data-act="cal-month" data-dir="1" aria-label="Next month">${icon('chevR')}</button>`,
-      body: html`${grid(M, month, sel)}<div class="legend" style="margin-top:12px"><span><i class="key l4"></i>≥ 90% of hours</span><span><i class="key l3"></i>60–89%</span><span><i class="key l1"></i>&lt; 60%</span><span><i class="key ln"></i>not logged</span><span><i class="mk-paper inline"></i>full paper</span><span><i class="mk-ms inline"></i>milestone</span><span><i class="mk-task inline"></i>open task</span></div>` });
+      body: html`${grid(M, month, sel)}<div class="legend" style="margin-top:12px"><span><i class="key l4"></i>≥ 90% of hours</span><span><i class="key l3"></i>60–89%</span><span><i class="key l1"></i>&lt; 60%</span><span><i class="key l0"></i>not logged</span><span><i class="mk-paper inline"></i>full paper</span><span><i class="mk-ms inline"></i>milestone</span><span><i class="mk-task inline"></i>open task</span></div>` });
     const det = card({ cls: 'span-4', title: fmtLong(sel), icon: 'info', morph: 'day-' + sel, actions: M.dayByDate[sel] && sel <= M.t ? html`<a class="btn sm" href="#/log?date=${sel}">${icon('edit')}Daily log</a>` : M.dayByDate[sel] ? html`<a class="btn sm" href="#/study-plan?date=${sel}">${icon('calcheck')}Plan</a>` : '', body: details(M, sel) });
     const up = M.milestones.filter((m) => !m.hidden && m.date >= M.t).slice(0, 8);
     const ms = card({ title: 'Coming up', icon: 'flag', body: up.length ? html`<ol class="timeline">${up.map((m) => html`<li class="${m.status}"><span class="tl-date">${m.date === M.t ? 'Today' : fmtDS(m.date)}</span><span class="tl-body"><button type="button" class="ms-btn" data-act="cal-pick" data-date="${m.date}"><b>${m.title}</b><small>${m.desc}</small></button></span></li>`)}</ol>` : empty('No milestones ahead.', '', 'flag') });

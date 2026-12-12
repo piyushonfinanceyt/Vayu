@@ -27,7 +27,7 @@ g.hit:focus-visible rect { fill: var(--ink); fill-opacity: .04; }
 /* heatmap: one-hue ramp (ink), hatched = not yet */
 .hm { stroke: none; cursor: default; outline: none; }
 .hm.lf { stroke: var(--line); stroke-width: 1; }
-.hm.ln { fill: var(--track); }
+.hm.l0 { fill: var(--track); }
 .hm.l1 { fill: var(--ink); fill-opacity: .18; }
 .hm.l2 { fill: var(--ink); fill-opacity: .38; }
 .hm.l3 { fill: var(--ink); fill-opacity: .62; }
@@ -40,9 +40,9 @@ g.hit:focus-visible rect { fill: var(--ink); fill-opacity: .04; }
 .hm-band-t { font-size: 11px; fill: var(--ink-3); }
 .hm-band-t.on { fill: var(--ink); font-weight: 500; }
 .hero .hm.l1, .hero .hm.l2, .hero .hm.l3, .hero .hm.l4 { fill: var(--on-hero); }
-.hero .hm.ln { fill: var(--hero-track); }
+.hero .hm.l0 { fill: var(--hero-track); }
 .key.l1 { --c: color-mix(in srgb, var(--ink) 18%, transparent); } .key.l2 { --c: color-mix(in srgb, var(--ink) 38%, transparent); }
-.key.l3 { --c: color-mix(in srgb, var(--ink) 62%, transparent); } .key.l4 { --c: color-mix(in srgb, var(--ink) 92%, transparent); } .key.ln { --c: var(--track); }
+.key.l3 { --c: color-mix(in srgb, var(--ink) 62%, transparent); } .key.l4 { --c: color-mix(in srgb, var(--ink) 92%, transparent); } .key.l0 { --c: var(--track); }
 /* burn-up */
 .gap.behind { fill: var(--bad-mark); opacity: .14; }
 .gap.ahead { fill: var(--good-mark); opacity: .16; }
@@ -80,3 +80,180 @@ g.hit:focus-visible rect { fill: var(--ink); fill-opacity: .04; }
 .hero .ring circle:first-child { stroke: var(--hero-track); }
 .spark { color: var(--ink); }
 .hero .spark { color: var(--on-hero); }
+
+/* =====================================================================================
+   New graphics (js/charts.js, "New graphics"): syllabus waffle (Subjects), six papers radar (Analytics), spending
+   donut (Finance), then and now (Mock Tests), rank road (Level & Badges), day clock (Study Plan), and the layout of
+   the cards that hold them. Colours only from variables, so all colour themes, light and dark, follow. Ink steps
+   are mixed into --surface, so the 2px surface gaps between segments stay true. Entrance motion runs on page entry
+   (.anim) only, settles with ease-out, and stops for reduce motion and data-motion="still" (end of this section).
+   ===================================================================================== */
+.gx { display: block; width: 100%; height: auto; overflow: visible; }
+.gx text { font-family: var(--font); pointer-events: none; }
+.gx .tick { font-size: 12px; font-variant-numeric: tabular-nums; }
+@keyframes gx-pop { from { opacity: 0; transform: scale(.4); } }
+@keyframes gx-grow { from { transform: scale(0); } }
+@keyframes gx-draw { from { stroke-dashoffset: 1; } }
+@keyframes gx-sweep { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.anim .gx-sweep { animation: gx-sweep 1s var(--ease) both; }
+
+/* 1. syllabus waffle: a block per paper, bottom-aligned, so block height reads as the paper's size */
+.wf { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 18px 16px; align-items: end; }
+@media (max-width: 900px) { .wf { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .wf { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 14px; } }
+.wf-b { display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; }
+.wf-svg { max-width: 172px; }
+.wf-l { margin-top: 8px; display: flex; flex-direction: column; gap: 1px; font-size: 13px; color: var(--ink-2); }
+.wf-l b { font-weight: 500; color: var(--ink); }
+.wf-l .dot { margin-right: 6px; vertical-align: 1px; }
+.wf-l small { font-size: 12px; color: var(--ink-3); }
+.wf .wf-s { cursor: pointer; outline: none; transform-box: fill-box; transform-origin: center; }
+.wf .wf-s .sq { fill-opacity: 1; stroke: none; }
+.wf .wf-s.l0 .sq { stroke: var(--line-2); stroke-width: 1; }
+.wf .wf-s.l1 .sq { fill: var(--ink-3); }
+.wf .wf-s:is(.l2, .l3, .l4) .sq { fill: var(--ink); }
+.wf .wf-dot { fill: var(--surface); }
+.wf .wf-frame { fill: none; stroke: var(--surface); stroke-width: 1.4; }
+.wf .wf-s .wf-ring { fill: none; stroke: var(--ink); stroke-width: 2; opacity: 0; transition: opacity .15s; }
+.wf .wf-s:is(:hover, :focus-visible, .on) .wf-ring { opacity: 1; }
+.anim .wf-s { animation: gx-pop .45s var(--ease) both; animation-delay: calc(var(--i) * 5ms); }
+.key.wf-k { width: 12px; height: 12px; border-radius: 3px; }
+.key.wf-k1 { --c: var(--ink-3); }
+.key.wf-k3, .key.wf-k4 { background: radial-gradient(circle at 50% 50%, var(--surface) 0 1.7px, var(--ink) 2.3px); }
+.key.wf-k4 { box-shadow: inset 0 0 0 2px var(--ink), inset 0 0 0 3px var(--surface); }
+.key.hatch.wf-k { box-shadow: inset 0 0 0 1px var(--line-2); }
+
+/* 2. six papers radar, with the ranked list beside it (under it when the card is narrow) */
+.rd-wrap { container-type: inline-size; }
+.rd-cols { display: grid; grid-template-columns: minmax(0, 370px) minmax(0, 1fr); gap: 8px 32px; align-items: center; }
+@container (max-width: 660px) { .rd-cols { grid-template-columns: minmax(0, 1fr); } .rd-cols .rd { max-width: 400px; margin: 0 auto; } }
+.rd-grid { fill: none; stroke: var(--line); stroke-width: 1; }
+.rd-grid.out { stroke: var(--line-2); }
+.rd-axis { stroke: var(--line); stroke-width: 1; }
+.rd-sc { paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+.rd-l { font-size: 12.5px; fill: var(--ink-2); }
+.rd-code { font-weight: 500; fill: var(--ink); }
+.rd-exp { fill: none; stroke: var(--ink-3); stroke-width: 1.5; stroke-dasharray: 5 4; stroke-linejoin: round; }
+.rd-val { fill: var(--ink); fill-opacity: .1; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
+.rd-dot { stroke: var(--surface); stroke-width: 2; }
+.rd-grow { transform-box: view-box; }
+.rd .rd-hit { cursor: default; }
+.rd path.rd-hit:is(:focus-visible, .on) { fill: var(--ink); fill-opacity: .05; }
+.anim .rd-grow { animation: gx-grow .9s var(--ease) both; }
+.anim .rd-exp { animation: fade-in .6s var(--ease) .35s both; }
+.rd-empty { text-align: center; margin-top: 4px; }
+.rd-list { list-style: none; margin: 0; padding: 0; }
+.rd-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding: 11px 0; border-top: 1px solid var(--line); }
+.rd-list li:first-child { border-top: 0; padding-top: 0; }
+.rd-name { display: flex; align-items: center; gap: 8px; font-size: 14px; min-width: 0; flex-wrap: wrap; }
+.rd-name b { font-weight: 500; }
+.rd-num { font-size: 12px; color: var(--ink-3); text-align: right; white-space: nowrap; }
+.rd-num b { font-size: 18px; font-weight: 500; color: var(--ink); margin-right: 4px; }
+.rd-do { grid-column: 1 / -1; font-size: 13px; color: var(--ink-2); }
+.rd-do a { color: inherit; text-underline-offset: 3px; }
+
+/* 3. spending donut: ink steps by size (largest = ink), the legend list carries names, amounts and shares */
+.dn-box { container-type: inline-size; margin-top: 14px; }
+.dn-wrap { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 16px 22px; align-items: center; }
+@container (max-width: 420px) { .dn-wrap { grid-template-columns: minmax(0, 1fr); } .dn-wrap .dn { max-width: 210px; margin: 0 auto; } }
+.dn .dn-seg { fill-opacity: 1; stroke: none; cursor: default; transition: opacity .15s; }
+.dn-seg.s0, .key.dn-k.s0 { --c: var(--ink); fill: var(--c); }
+.dn-seg.s1, .key.dn-k.s1 { --c: color-mix(in srgb, var(--ink) 74%, var(--surface)); fill: var(--c); }
+.dn-seg.s2, .key.dn-k.s2 { --c: color-mix(in srgb, var(--ink) 54%, var(--surface)); fill: var(--c); }
+.dn-seg.s3, .key.dn-k.s3 { --c: color-mix(in srgb, var(--ink) 40%, var(--surface)); fill: var(--c); }
+.dn-seg.s4, .key.dn-k.s4 { --c: color-mix(in srgb, var(--ink) 29%, var(--surface)); fill: var(--c); }
+.dn-seg.s5, .key.dn-k.s5 { --c: color-mix(in srgb, var(--ink) 21%, var(--surface)); fill: var(--c); }
+.key.dn-k { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 14%, transparent); }
+.dn:has(.dn-seg:is(:hover, :focus-visible, .on)) .dn-seg:not(:hover, :focus-visible, .on) { opacity: .3; }
+.dn-track { fill: var(--track); }
+.dn-t { font-size: 19px; font-weight: 500; fill: var(--ink); }
+.dn-s { font-size: 12.5px; fill: var(--ink-3); }
+.dn-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; font-size: 13px; }
+.dn-legend li { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 2px 9px; align-items: center; }
+.dn-legend .key { width: 12px; height: 12px; }
+.dn-legend .nm { min-width: 0; }
+.dn-legend .nm small { display: block; font-size: 12px; color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dn-legend .am { text-align: right; white-space: nowrap; }
+.dn-legend .am b { font-weight: 500; }
+.dn-legend .am small { color: var(--ink-3); font-size: 12px; margin-left: 6px; }
+.dn-empty { text-align: center; }
+
+/* 4. then and now: six small panels on one 0-100 scale; text in the panels is 12+ units, panels ≥ 150px wide */
+.sl-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px 18px; }
+@media (max-width: 1100px) { .sl-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .sl-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; } }
+.sl-p { min-width: 0; }
+.sl-h { display: flex; align-items: baseline; justify-content: space-between; gap: 2px 8px; flex-wrap: wrap; font-size: 13px; }
+.sl-n { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.sl-n b { font-weight: 500; }
+.sl-chg { font-size: 12px; font-weight: 500; color: var(--ink-3); white-space: nowrap; }
+.sl-chg.good { color: var(--good); }
+.sl-chg.bad { color: var(--bad); }
+.sl-m { display: block; font-size: 12px; color: var(--ink-3); margin: 1px 0 4px; }
+.sl { max-width: 220px; }
+.sl-band { fill: var(--track); }
+.sl-tgt { stroke: var(--ink-3); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.sl-ln { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; }
+.sl-d0 { fill: var(--ink-3); stroke: var(--surface); stroke-width: 2; }
+.sl-d1 { fill: var(--ink); stroke: var(--surface); stroke-width: 2; }
+.sl-v { font-size: 12.5px; fill: var(--ink-3); paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
+.sl-v.on { fill: var(--ink); font-weight: 500; }
+.sl .tick { font-size: 12px; }
+.sl-note { font-size: 12px; fill: var(--ink-3); }
+.sl .sl-hit { cursor: default; }
+.sl circle.sl-hit:is(:focus-visible, .on) { fill: var(--ink); fill-opacity: .08; }
+.anim .sl-ln { stroke-dasharray: 1; animation: gx-draw .8s var(--ease) both; animation-delay: var(--d, 0s); }
+.anim .sl-d1 { animation: fade-in .3s var(--ease) both; animation-delay: calc(var(--d, 0s) + .55s); }
+.key.sl-band-k { --c: var(--track); box-shadow: inset 0 0 0 1px var(--line-2); }
+
+/* 5. rank road: horizontal on wide cards, vertical below 880px of card */
+.rr { container-type: inline-size; }
+.rr-v { display: none; max-width: 360px; margin: 0 auto; }
+@container (max-width: 879px) { .rr-h { display: none; } .rr-v { display: block; } }
+.rr-bed { fill: none; stroke: var(--track); stroke-width: 14; stroke-linecap: round; stroke-linejoin: round; }
+.rr-ahead { fill: none; stroke: var(--ink-3); stroke-width: 2; stroke-dasharray: 2 6; stroke-linecap: round; }
+.rr-done { fill: none; stroke: var(--ink); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.rr-st { stroke-width: 2; }
+.rr-st.past, .rr-st.cur { fill: var(--ink); stroke: var(--surface); }
+.rr-st.cur { stroke-width: 3; }
+.rr-st.next { fill: var(--surface); stroke: var(--ink-3); }
+.rr-n { font-size: 12.5px; fill: var(--ink-2); }
+.rr-n.past, .rr-n.cur { fill: var(--ink); }
+.rr-n.cur { font-weight: 600; }
+.rr-lv { font-size: 11.5px; fill: var(--ink-3); }
+.rr-halo { fill: var(--ink); fill-opacity: .14; }
+.rr-me { fill: var(--ink); stroke: var(--surface); stroke-width: 2.5; }
+.rr-you-t { font-size: 12.5px; font-weight: 600; fill: var(--ink); }
+.rr-svg .rr-hit { cursor: default; }
+.rr-svg circle.rr-hit:is(:focus-visible, .on) { fill: var(--ink); fill-opacity: .08; }
+.anim .rr-done { stroke-dasharray: 1; animation: gx-draw 1.1s var(--ease) .15s both; }
+.anim .rr-st { animation: fade-in .4s var(--ease) both; animation-delay: calc(var(--i) * 50ms); }
+.anim .rr-you { animation: fade-in .4s var(--ease) 1s both; }
+.rr-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 12px; }
+
+/* 6. day clock in the mission briefing: the clock beside the briefing, under it when the card is narrow */
+.dc-wrap { container-type: inline-size; }
+.dc-grid { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 16px 26px; align-items: start; }
+@container (max-width: 600px) { .dc-grid { grid-template-columns: minmax(0, 1fr); } .dc-fig { max-width: 290px; width: 100%; margin: 0 auto; } }
+.dc-fig { margin: 0; min-width: 0; }
+.dc-tick { stroke: var(--line-2); stroke-width: 1; }
+.dc-tick.main { stroke: var(--ink-3); stroke-width: 1.5; }
+.dc .dc-arc { fill-opacity: 1; stroke: none; cursor: default; transition: opacity .15s; }
+.dc-arc.k-study, .key.dc-k.k-study { --c: var(--ink); fill: var(--c); }
+.dc-arc.k-mock, .key.dc-k.k-mock { --c: color-mix(in srgb, var(--ink) 70%, var(--surface)); fill: var(--c); }
+.dc-arc.k-revision, .key.dc-k.k-revision { --c: color-mix(in srgb, var(--ink) 46%, var(--surface)); fill: var(--c); }
+.dc-arc:is(.k-workout, .k-other, .k-log), .key.dc-k.k-other { --c: color-mix(in srgb, var(--ink) 26%, var(--surface)); fill: var(--c); }
+.dc .dc-arc.k-sleep, .key.dc-k.k-sleep { --c: var(--soft); fill: var(--c); stroke: var(--line-2); stroke-width: 1; }
+.key.dc-k.k-sleep { box-shadow: inset 0 0 0 1px var(--line-2); }
+.dc:has(.dc-arc:is(:hover, :focus-visible, .on)) .dc-arc:not(:hover, :focus-visible, .on) { opacity: .35; }
+.dc-l { font-size: 12px; font-weight: 500; fill: var(--ink-2); }
+.dc-big { font-size: 18px; font-weight: 500; fill: var(--ink); }
+.dc-small { font-size: 12px; fill: var(--ink-3); }
+.dc-hand line { stroke: var(--ink); stroke-width: 2; stroke-linecap: round; }
+.dc-hand circle { fill: var(--ink); stroke: var(--surface); stroke-width: 2; }
+.anim .dc-hand { animation: fade-in .4s var(--ease) .9s both; }
+.dc-fig .legend { margin: 10px 0 0; justify-content: center; }
+
+/* motion off: reduce motion and Still show every graphic at rest, at once */
+@media (prefers-reduced-motion: reduce) { :is(.gx, .gx *) { animation: none !important; transition: none !important; } }
+:root[data-motion="still"] :is(.gx, .gx *) { animation: none !important; transition: none !important; }

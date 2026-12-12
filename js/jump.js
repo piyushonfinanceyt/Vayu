@@ -1,6 +1,8 @@
 /* Jump bar: on long pages, a sticky row of section chips under the page title. Tap one to scroll there; the chip
    for the section you're reading lights up as you scroll. Sections are the page's titled cards, or any element
-   marked data-jump="Label" (the Dashboard's bands, the papers in Subjects). Rebuilt after every render. */
+   marked data-jump="Label" (the Dashboard's bands, the papers in Subjects, Settings' five groups). A marked element
+   takes over from the cards inside it, so a page that groups its cards gets one chip per group; a page without
+   marks gets one chip per card. Rebuilt after every render. */
 import { $, $$, esc, reducedMotion } from './util.js';
 
 let bar = null, inner = null, secs = [], route = '', keepLeft = 0, lockTo = -1, lockT = 0, raf = 0, rafT = 0, bound = false;

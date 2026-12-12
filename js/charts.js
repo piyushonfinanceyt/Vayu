@@ -4,8 +4,10 @@
    matters and grey for the rest, every chart has a visually hidden data table and keyboard-reachable tooltips.
 
    Measured charts (bars, line) are placed with spot(id, type, opts) and drawn after the view is in the DOM, at the real pixel
-   width, so text never scales down on a phone. Small fixed-size marks (spark, gauge, bullet) render inline. */
-import { html, raw, esc, $$, clamp, clamp01, reducedMotion, parse, diff, addDays, fmtDS } from './util.js';
+   width, so text never scales down on a phone. Small fixed-size marks (spark, gauge, bullet) render inline.
+   The newer graphics at the end of the file (waffle, radar, donut, slopes, rank road, day clock) render inline too,
+   sized by viewBox, with each viewBox chosen so its text stays at 11px or more on a 390px phone. */
+import { html, raw, esc, $$, clamp, clamp01, reducedMotion, parse, diff, addDays, fmtDS, fmtN } from './util.js';
 
 // ---------- placement + drawing ----------
 const specs = new Map();
@@ -193,7 +195,7 @@ function heatmap(o, W) {
     const date = addDays(ws, w * 7 + k), d = byDate[date];
     if (!d) continue;
     const x = padL + w * (cw + gap), y = top + k * (ch + gap);
-    const lvl = d.score === -2 ? 'f' : d.score === -1 ? 'n' : d.score >= 0.9 ? '4' : d.score >= 0.6 ? '3' : d.score >= 0.3 ? '2' : '1';
+    const lvl = d.score === -2 ? 'f' : d.score === -1 ? '0' : d.score >= 0.9 ? '4' : d.score >= 0.6 ? '3' : d.score >= 0.3 ? '2' : '1';
     cells += '<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + cw.toFixed(1) + '" height="' + ch.toFixed(1) + '" rx="4" class="hm l' + lvl + (date === o.today ? ' today' : '') + '"' + (lvl === 'f' ? ' fill="url(#' + hid + ')"' : '') + ' tabindex="0" role="img" data-tt="' + esc(d.tip) + '" aria-label="' + esc(d.tip.replace(/\|/g, ', ')) + '"/>';
     if (d.mark) cells += '<circle cx="' + (x + cw - 5).toFixed(1) + '" cy="' + (y + 5).toFixed(1) + '" r="2" class="hm-mark" pointer-events="none"/>';
   }
@@ -323,3 +325,197 @@ document.addEventListener('keydown', (e) => {
   if (n) { e.preventDefault(); n.focus(); }
 });
 window.addEventListener('scroll', () => { if (tipEl && !tipEl.hidden && !pinned) hideTip(); }, { passive: true });
+
+// =====================================================================================
+// New graphics: syllabus waffle, radar, donut, then-and-now slopes, rank road, day clock.
+// Pure SVG strings from data, sized by viewBox (nothing is measured). Each viewBox is sized so text, drawn at 12 user
+// units or more, never renders under 11px at 390px wide. Colours come only from CSS variables. Every mark that carries
+// data is focusable with the shared tooltip ([data-tt], arrow keys step), and each graphic has a hidden table.
+// Entrance motion (fill, grow, sweep, draw) runs under .anim only; charts.css "New graphics" stops it for reduce motion
+// and data-motion="still".
+// =====================================================================================
+const f1 = (n) => String(Math.round(n * 10) / 10);
+const PT = (p) => f1(p[0]) + ' ' + f1(p[1]);
+// degrees clockwise from 12 o'clock
+const polar = (cx, cy, r, deg) => { const a = (deg * Math.PI) / 180; return [cx + r * Math.sin(a), cy - r * Math.cos(a)]; };
+const tipAttrs = (lines, tab) => { const t = tt(lines); return ' tabindex="' + (tab == null ? 0 : tab) + '" role="img" data-tt="' + t + '" aria-label="' + t.replace(/\|/g, ', ') + '"'; };
+// an annular sector from a0 to a1 (degrees, a1 may pass 360); a full turn becomes two circles (fill-rule evenodd)
+function arcBand(cx, cy, r0, r1, a0, a1) {
+  if (a1 - a0 >= 359.99) {
+    const c = (r) => 'M' + f1(cx - r) + ' ' + cy + 'a' + r + ' ' + r + ' 0 1 0 ' + 2 * r + ' 0a' + r + ' ' + r + ' 0 1 0 ' + -2 * r + ' 0Z';
+    return c(r1) + c(r0);
+  }
+  const L = a1 - a0 > 180 ? 1 : 0;
+  return 'M' + PT(polar(cx, cy, r1, a0)) + 'A' + r1 + ' ' + r1 + ' 0 ' + L + ' 1 ' + PT(polar(cx, cy, r1, a1)) + 'L' + PT(polar(cx, cy, r0, a1)) + 'A' + r0 + ' ' + r0 + ' 0 ' + L + ' 0 ' + PT(polar(cx, cy, r0, a0)) + 'Z';
+}
+// a mask that uncovers a ring clockwise from 12 o'clock (charts.css animates .gx-sweep; at rest it uncovers everything)
+const sweepMask = (id, cx, cy, r, w) => '<mask id="' + id + '" maskUnits="userSpaceOnUse"><circle class="gx-sweep" cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="none" stroke="#fff" stroke-width="' + w + '" pathLength="1" stroke-dasharray="1 1" transform="rotate(-90 ' + cx + ' ' + cy + ')"/></mask>';
+
+// ---------- waffle: one rounded square per item, one block per group, filled from the bottom row up ----------
+// groups [{code, short, c, done, total, say, items:[{id, lv 0..4, tip:[lines]}]}]; items come sorted (most done first).
+// lv: 0 not started (hatched = not yet) · 1 in progress (ink-3) · 2 done (ink) · 3 done + R2 (a dot) · 4 done + R3 (dot + frame)
+export function waffle(groups, o = {}) {
+  const COLS = 6, CELL = 20, S = 17, W = COLS * CELL - (CELL - S);
+  let gi = 0;
+  const blocks = groups.map((g) => {
+    const nr = Math.max(1, Math.ceil(g.items.length / COLS)), H = nr * CELL - (CELL - S), hid = 'h' + (++hatchSeq);
+    let s = '';
+    g.items.forEach((it, k) => {
+      const x = (k % COLS) * CELL, y = H - S - Math.floor(k / COLS) * CELL, lv = it.lv;
+      const mark = lv >= 3 ? '<circle class="wf-dot" cx="' + (x + S / 2) + '" cy="' + (y + S / 2) + '" r="2.4"/>' + (lv === 4 ? '<rect class="wf-frame" x="' + (x + 3) + '" y="' + (y + 3) + '" width="' + (S - 6) + '" height="' + (S - 6) + '" rx="2"/>' : '') : '';
+      s += '<g class="hit wf-s l' + lv + '" style="--i:' + (gi++) + '" data-ch="' + esc(it.id) + '"' + tipAttrs(it.tip, k ? -1 : 0) + '>' +
+        '<rect class="wf-ring" x="' + (x - 2.5) + '" y="' + (y - 2.5) + '" width="' + (S + 5) + '" height="' + (S + 5) + '" rx="6"/>' +
+        '<rect class="sq" x="' + x + '" y="' + y + '" width="' + S + '" height="' + S + '" rx="4"' + (lv === 0 ? ' style="fill:url(#' + hid + ')"' : '') + '/>' + mark + '</g>';
+    });
+    return '<div class="wf-b"><svg class="gx wf-svg" viewBox="-3 -3 ' + (W + 6) + ' ' + (H + 6) + '" role="group" aria-label="' + esc(g.say) + '">' + hatchDef(hid) + s + '</svg>' +
+      '<div class="wf-l"><span><i class="dot" style="--c:' + g.c + '"></i><b>' + esc(g.code) + '</b> ' + esc(g.short) + '</span><small>' + g.done + ' / ' + g.total + ' done</small></div></div>';
+  });
+  const table = srTable(o.caption || 'Chapters', ['Chapter', 'Paper', 'Status', 'Planned'], o.rows || []);
+  return raw('<div class="wf" role="group" aria-label="' + esc(o.ariaLabel || '') + '">' + blocks.join('') + '</div>' + table);
+}
+
+// ---------- radar: one 0-100 value per axis as a filled shape; the expected shape dashed ----------
+// axes [{code, short, c, value, expected, tip:[lines]}]
+export function radar(axes, o = {}) {
+  const W = 340, H = 292, cx = 170, cy = 148, R = 100, n = axes.length, A = (i) => (360 / n) * i, hw = 180 / n;
+  const at = (i, v) => polar(cx, cy, (R * clamp(v, 0, 100)) / 100, A(i));
+  const ring = (fn) => axes.map((a, i) => PT(fn(a, i))).join(' ');
+  let g = '';
+  [25, 50, 75, 100].forEach((lv) => { g += '<polygon class="rd-grid' + (lv === 100 ? ' out' : '') + '" points="' + ring((a, i) => polar(cx, cy, (R * lv) / 100, A(i))) + '"/>'; });
+  axes.forEach((a, i) => { const p = polar(cx, cy, R, A(i)); g += '<line class="rd-axis" x1="' + cx + '" y1="' + cy + '" x2="' + f1(p[0]) + '" y2="' + f1(p[1]) + '"/>'; });
+  // the 50 and 100 rings are named between the first two axes (no dot sits there), on a surface halo over the shape
+  const sc = [50, 100].map((lv) => { const p = polar(cx, cy, ((R * lv) / 100) * Math.cos(Math.PI / n), hw); return '<text class="tick rd-sc" x="' + f1(p[0]) + '" y="' + f1(p[1] + 4) + '" text-anchor="middle">' + lv + '</text>'; }).join('');
+  let lab = '';
+  axes.forEach((a, i) => {
+    const p = polar(cx, cy, R + 14, A(i)), s = Math.sin((A(i) * Math.PI) / 180), c = Math.cos((A(i) * Math.PI) / 180);
+    const anchor = Math.abs(s) < 0.2 ? 'middle' : s > 0 ? 'start' : 'end', dy = c > 0.8 ? -2 : c < -0.8 ? 12 : 4;
+    lab += '<text class="rd-l" x="' + f1(p[0]) + '" y="' + f1(p[1] + dy) + '" text-anchor="' + anchor + '"><tspan class="rd-code">' + esc(a.code) + '</tspan> ' + esc(a.short) + '</text>';
+  });
+  const exp = '<polygon class="rd-exp" points="' + ring((a, i) => at(i, a.expected)) + '"/>';
+  const val = '<g class="rd-grow" style="transform-origin:' + cx + 'px ' + cy + 'px"><polygon class="rd-val" points="' + ring((a, i) => at(i, a.value)) + '"/>' +
+    axes.map((a, i) => { const p = at(i, a.value); return '<circle class="rd-dot" cx="' + f1(p[0]) + '" cy="' + f1(p[1]) + '" r="4.5" style="fill:' + a.c + '"/>'; }).join('') + '</g>';
+  const hits = axes.map((a, i) => '<path class="hit rd-hit" d="M' + cx + ' ' + cy + 'L' + PT(polar(cx, cy, R + 28, A(i) - hw)) + 'L' + PT(polar(cx, cy, R + 28, A(i) + hw)) + 'Z"' + tipAttrs(a.tip) + '/>').join('');
+  const table = srTable(o.caption || o.ariaLabel || 'Radar', ['', 'Value', 'Expected today'], axes.map((a) => [a.code + ' ' + a.short, String(Math.round(a.value)), String(Math.round(a.expected))]));
+  return raw('<svg class="gx rd" viewBox="0 0 ' + W + ' ' + H + '" role="group" aria-label="' + esc(o.ariaLabel || '') + '">' + g + exp + val + sc + hits + lab + '</svg>' + table);
+}
+
+// ---------- donut: parts of one whole, largest first from 12 o'clock, the total in the middle ----------
+// segs [{label, value, tip:[lines]}] (sorted, at most 6; steps s0..s5 in charts.css); o: total, sub (centre text)
+export function donut(segs, o = {}) {
+  const c = 90, r0 = 57, r1 = 81, rm = 69, tot = segs.reduce((a, s) => a + s.value, 0), mid = 'dm' + (++hatchSeq);
+  const gap = (2 / rm) * (180 / Math.PI);   // 2px of surface between segments, measured at the middle of the ring
+  let a = 0, segP = '';
+  if (tot > 0) segs.forEach((s, i) => {
+    const sw = (s.value / tot) * 360, a0 = a, a1 = a + sw, g = segs.length > 1 ? Math.min(gap / 2, sw / 4) : 0;
+    a = a1;
+    segP += '<path class="hit dn-seg s' + i + '" fill-rule="evenodd" d="' + arcBand(c, c, r0, r1, a0 + g, a1 - g) + '"' + tipAttrs(s.tip) + '/>';
+  });
+  const body = tot > 0 ? '<defs>' + sweepMask(mid, c, c, rm, 34) + '</defs><g mask="url(#' + mid + ')">' + segP + '</g>' : '<path class="dn-track" fill-rule="evenodd" d="' + arcBand(c, c, r0, r1, 0, 360) + '"/>';
+  const table = srTable(o.caption || o.ariaLabel || 'Parts', ['Part', 'Amount', 'Share'], segs.map((s) => [s.label, s.amount || String(s.value), tot ? Math.round((s.value / tot) * 100) + '%' : '—']));
+  return raw('<svg class="gx dn" viewBox="0 0 180 180" role="group" aria-label="' + esc(o.ariaLabel || '') + '">' + body +
+    '<text class="dn-t" x="90" y="92" text-anchor="middle">' + esc(o.total || '') + '</text><text class="dn-s" x="90" y="111" text-anchor="middle">' + esc(o.sub || '') + '</text></svg>' + table);
+}
+
+// ---------- then and now: one small panel per group, a slope from the first value to the latest ----------
+// panels [{code, short, c, first:{v, date, tip}, last:{v, date, tip}, target, change:{text, tone}, meta, note}] on 0-100
+export function slopes(panels, o = {}) {
+  const W = 160, H = 122, top = 12, bot = 96, xa = 46, xb = 114, L = 14, Rt = 146, pass = o.pass != null ? o.pass : 40;
+  const Y = (v) => bot - (clamp(v, 0, 100) / 100) * (bot - top);
+  const out = panels.map((p, i) => {
+    let s = '<rect class="sl-band" x="' + L + '" y="' + f1(Y(pass)) + '" width="' + (Rt - L) + '" height="' + f1(bot - Y(pass)) + '" rx="3"/>' +
+      '<line class="base-l" x1="' + L + '" x2="' + Rt + '" y1="' + bot + '" y2="' + bot + '"/>' +
+      (p.target != null ? '<line class="sl-tgt" x1="' + L + '" x2="' + Rt + '" y1="' + f1(Y(p.target)) + '" y2="' + f1(Y(p.target)) + '"/>' : '');
+    if (p.first && p.last) {
+      const y0 = Y(p.first.v), y1 = Y(p.last.v);
+      s += '<path class="sl-ln" pathLength="1" style="--d:' + i * 90 + 'ms" d="M' + xa + ' ' + f1(y0) + 'L' + xb + ' ' + f1(y1) + '"/>' +
+        '<circle class="sl-d0" cx="' + xa + '" cy="' + f1(y0) + '" r="4"/><circle class="sl-d1" style="--d:' + i * 90 + 'ms" cx="' + xb + '" cy="' + f1(y1) + '" r="5"/>' +
+        '<text class="sl-v" x="' + (xa - 9) + '" y="' + f1(y0 + 4) + '" text-anchor="end">' + Math.round(p.first.v) + '</text>' +
+        '<text class="sl-v on" x="' + (xb + 9) + '" y="' + f1(y1 + 4) + '">' + Math.round(p.last.v) + '</text>' +
+        '<text class="tick" x="' + xa + '" y="' + (H - 6) + '" text-anchor="middle">' + esc(fmtDS(p.first.date)) + '</text>' +
+        '<text class="tick on" x="' + xb + '" y="' + (H - 6) + '" text-anchor="middle">' + esc(fmtDS(p.last.date)) + '</text>' +
+        '<circle class="hit sl-hit" cx="' + xa + '" cy="' + f1(y0) + '" r="12"' + tipAttrs(p.first.tip) + '/><circle class="hit sl-hit" cx="' + xb + '" cy="' + f1(y1) + '" r="12"' + tipAttrs(p.last.tip) + '/>';
+    } else s += '<text class="sl-note" x="' + W / 2 + '" y="' + (top + 30) + '" text-anchor="middle">' + esc(p.note || '') + '</text>';
+    return '<div class="sl-p"><div class="sl-h"><span class="sl-n"><i class="dot" style="--c:' + p.c + '"></i><b>' + esc(p.code) + '</b> ' + esc(p.short) + '</span>' +
+      (p.change ? '<span class="sl-chg ' + (p.change.tone || '') + '">' + esc(p.change.text) + '</span>' : '') + '</div>' +
+      '<small class="sl-m">' + esc(p.meta || '') + '</small>' +
+      '<svg class="gx sl" viewBox="0 0 ' + W + ' ' + H + '" role="group" aria-label="' + esc(p.say || '') + '">' + s + '</svg></div>';
+  });
+  const table = srTable(o.caption || 'Then and now', ['Paper', 'First', 'Latest', 'Change', 'Target'], panels.map((p) => [p.code + ' ' + p.short, p.first ? Math.round(p.first.v) + ' · ' + fmtDS(p.first.date) : '—', p.last ? Math.round(p.last.v) + ' · ' + fmtDS(p.last.date) : '—', p.change ? p.change.text : '—', p.target != null ? String(Math.round(p.target)) : '—']));
+  return raw('<div class="sl-grid">' + out.join('') + '</div>' + table);
+}
+
+// ---------- rank road: stations along a winding road, you part-way to the next one ----------
+// o: stations [{name, level, xp}], idx (the rank you hold), frac (0..1 of the way to the next), you:{tip}, youLabel, ariaLabel
+// Two drawings: a horizontal road for wide cards and a vertical one for narrow ones (charts.css swaps them).
+const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+function splitBez(s, t) { const a = lerp(s[0], s[1], t), b = lerp(s[1], s[2], t), c = lerp(s[2], s[3], t), d = lerp(a, b, t), e = lerp(b, c, t), f = lerp(d, e, t); return [[s[0], a, d, f], [f, e, c, s[3]]]; }
+const bezPath = (list) => (list.length ? 'M' + PT(list[0][0]) + list.map((s) => 'C' + PT(s[1]) + ' ' + PT(s[2]) + ' ' + PT(s[3])).join('') : '');
+function road(o, vert) {
+  const st = o.stations, n = st.length, W = vert ? 320 : 880, H = vert ? 34 * 2 + 64 * (n - 1) : 164;
+  const pts = st.map((s, i) => (vert ? [i % 2 ? 94 : 58, 34 + i * 64] : [56 + (i * (W - 112)) / (n - 1), i % 2 ? 108 : 66]));
+  // a smooth road through every station (Catmull-Rom as cubic Béziers)
+  const segs = [];
+  for (let i = 0; i < n - 1; i++) {
+    const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+    segs.push([p1, [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6], [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6], p2]);
+  }
+  // The road is a schematic (stations evenly spaced, not by XP), so your marker keeps a quarter of a stretch clear of
+  // either station and never hides under one; the chip, tooltip and table carry the exact XP.
+  const idx = clamp(o.idx, 0, n - 1), top = idx >= n - 1, fr = clamp(+o.frac || 0, 0.25, 0.75);
+  let done = segs, ahead = [], you = pts[n - 1];
+  if (!top) { const [a, b] = splitBez(segs[idx], fr); done = segs.slice(0, idx).concat([a]); ahead = [b].concat(segs.slice(idx + 1)); you = a[3]; }
+  let stn = '', lab = '', hits = '';
+  st.forEach((s, i) => {
+    const p = pts[i], cls = i < idx ? 'past' : i === idx ? 'cur' : 'next', r = i === idx ? 9 : 6;
+    stn += '<circle class="rr-st ' + cls + '" style="--i:' + i + '" cx="' + f1(p[0]) + '" cy="' + f1(p[1]) + '" r="' + r + '"/>';
+    const lv = 'Level ' + s.level + ' · ' + fmtN(s.xp) + ' XP';
+    if (vert) lab += '<text class="rr-n ' + cls + '" x="128" y="' + f1(p[1] + 2) + '">' + esc(s.name) + '</text><text class="rr-lv" x="128" y="' + f1(p[1] + 18) + '">' + esc(lv) + '</text>';
+    else { const up = i % 2 === 0; lab += '<text class="rr-n ' + cls + '" x="' + f1(p[0]) + '" y="' + f1(up ? p[1] - 30 : p[1] + 26) + '" text-anchor="middle">' + esc(s.name) + '</text><text class="rr-lv" x="' + f1(p[0]) + '" y="' + f1(up ? p[1] - 16 : p[1] + 41) + '" text-anchor="middle">' + esc(lv) + '</text>'; }
+    hits += '<circle class="hit rr-hit" cx="' + f1(p[0]) + '" cy="' + f1(p[1]) + '" r="15"' + tipAttrs(s.tip) + '/>';
+  });
+  // wide road: "You" goes on the side away from the nearer station's name (even stations are named above the road)
+  const below = (fr < 0.5 ? idx : idx + 1) % 2 === 0;
+  const youLab = vert ? '<text class="rr-you-t" x="' + f1(you[0] - 16) + '" y="' + f1(you[1] + 4) + '" text-anchor="end">' + esc(o.youLabel || 'You') + '</text>'
+    : !top ? '<text class="rr-you-t" x="' + f1(you[0]) + '" y="' + f1(below ? you[1] + 25 : you[1] - 17) + '" text-anchor="middle">' + esc(o.youLabel || 'You') + '</text>' : '';
+  const youM = '<g class="rr-you"><circle class="rr-halo" cx="' + f1(you[0]) + '" cy="' + f1(you[1]) + '" r="13"/><circle class="rr-me" cx="' + f1(you[0]) + '" cy="' + f1(you[1]) + '" r="6.5"/>' + youLab + '</g>' +
+    '<circle class="hit rr-hit" cx="' + f1(you[0]) + '" cy="' + f1(you[1]) + '" r="13"' + tipAttrs(o.you.tip) + '/>';
+  const all = bezPath(segs);
+  return '<svg class="gx rr-svg ' + (vert ? 'rr-v' : 'rr-h') + '" viewBox="0 0 ' + W + ' ' + H + '" role="group" aria-label="' + esc(o.ariaLabel || '') + '">' +
+    '<path class="rr-bed" d="' + all + '"/>' + (ahead.length ? '<path class="rr-ahead" d="' + bezPath(ahead) + '"/>' : '') + '<path class="rr-done" pathLength="1" d="' + bezPath(done) + '"/>' +
+    stn + lab + youM + hits + '</svg>';
+}
+export function rankRoad(o) {
+  const table = srTable(o.caption || 'Ranks', ['Rank', 'Level', 'XP', 'Status'], o.stations.map((s, i) => [s.name, String(s.level), fmtN(s.xp), i < o.idx ? 'Reached' : i === o.idx ? 'Your rank' : 'Ahead']));
+  return raw('<div class="rr">' + road(o, false) + road(o, true) + '</div>' + table);
+}
+
+// ---------- day clock: a 24-hour ring of one day's timetable, midnight at the top, an optional hand at now ----------
+// o: arcs [{from, end (minutes, end may pass 1440), label, short, kind, tip:[lines]}], now (minutes | null), center [big, small]
+export function dayClock(o) {
+  // ring 68-88; names inside it at 57; hour ticks 91-98; 12 AM / 12 PM above and below, 6 AM / 6 PM beside the ticks
+  const S = 260, c = 130, r0 = 68, r1 = 88, rl = 57, deg = (m) => (m / 1440) * 360, mid = 'dm' + (++hatchSeq);
+  let g = '';
+  for (let h = 0; h < 24; h++) { const a = (h / 24) * 360, p1 = polar(c, c, r1 + 3, a), p2 = polar(c, c, r1 + (h % 6 ? 6 : 10), a); g += '<line class="dc-tick' + (h % 6 ? '' : ' main') + '" x1="' + f1(p1[0]) + '" y1="' + f1(p1[1]) + '" x2="' + f1(p2[0]) + '" y2="' + f1(p2[1]) + '"/>'; }
+  [[0, '12 AM', 108, 'middle'], [6, '6 AM', 102, 'start'], [12, '12 PM', 112, 'middle'], [18, '6 PM', 102, 'end']].forEach(([h, t, r, an]) => { const p = polar(c, c, r, (h / 24) * 360); g += '<text class="tick" x="' + f1(p[0]) + '" y="' + f1(p[1] + 4) + '" text-anchor="' + an + '">' + t + '</text>'; });
+  let arcs = '', labs = '';
+  (o.arcs || []).forEach((b) => {
+    const a0 = deg(b.from), a1 = deg(b.end), sw = a1 - a0, gp = sw > 2 ? 0.6 : 0;
+    arcs += '<path class="hit dc-arc k-' + b.kind + '" fill-rule="evenodd" d="' + arcBand(c, c, r0, r1, a0 + gp, a1 - gp) + '"' + tipAttrs(b.tip) + '/>';
+    // a short name inside the ring when the arc has room for it: moved in until its box clears the ring, and left out
+    // if it would then touch the time in the middle (84 wide, from 13 above the centre to 22 below)
+    const t = b.short || '', w = t.length * 6.8 + 2;
+    if (t && (b.end - b.from) >= 45 && (sw * Math.PI * rl) / 180 >= t.length * 7 + 6) {
+      let r = rl, p = polar(c, c, r, (a0 + a1) / 2);
+      while (r > 36 && Math.hypot(Math.abs(p[0] - c) + w / 2, Math.abs(p[1] - c) + 5) > r0 - 4) p = polar(c, c, --r, (a0 + a1) / 2);
+      const clear = Math.abs(p[0] - c) - w / 2 > 42 || p[1] - 5 >= c + 22 || p[1] + 5 <= c - 13;
+      if (clear) labs += '<text class="dc-l" x="' + f1(p[0]) + '" y="' + f1(p[1] + 4) + '" text-anchor="middle">' + esc(t) + '</text>';
+    }
+  });
+  const body = o.arcs && o.arcs.length ? '<defs>' + sweepMask(mid, c, c, (r0 + r1) / 2, r1 - r0 + 8) + '</defs><g mask="url(#' + mid + ')">' + arcs + '</g>' : '<path class="dn-track" fill-rule="evenodd" d="' + arcBand(c, c, r0, r1, 0, 360) + '"/>';
+  // the hand crosses the ring only, so it never runs through the names inside it or the time in the middle
+  const hand = o.now == null ? '' : '<g class="dc-hand" transform="rotate(' + f1(deg(o.now)) + ' ' + c + ' ' + c + ')"><line x1="' + c + '" y1="' + (c - r0 + 4) + '" x2="' + c + '" y2="' + (c - r1 - 8) + '"/><circle cx="' + c + '" cy="' + (c - (r0 + r1) / 2) + '" r="4.5"/></g>';
+  const ce = o.center || [];
+  const table = srTable(o.caption || 'Timetable', ['Block', 'Time', 'What'], (o.arcs || []).map((b) => [b.label, o.fmtClock(b.from) + '–' + o.fmtClock(b.end), b.title || '']));
+  return raw('<svg class="gx dc" viewBox="0 0 ' + S + ' ' + S + '"' + (o.live ? ' data-live="1"' : '') + ' role="group" aria-label="' + esc(o.ariaLabel || '') + '">' + g + body + labs + hand +
+    '<text class="dc-big" x="' + c + '" y="' + (c + 2) + '" text-anchor="middle">' + esc(ce[0] || '') + '</text><text class="dc-small" x="' + c + '" y="' + (c + 20) + '" text-anchor="middle">' + esc(ce[1] || '') + '</text></svg>' + table);
+}

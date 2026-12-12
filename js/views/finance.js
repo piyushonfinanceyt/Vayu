@@ -3,7 +3,7 @@
 import { html, raw, esc, fmtINR, fmtD, plural, sortBy, sum, monthStart, monthEnd, addMonths, MONL, MON, parse, pct, todayStr, clamp01 } from '../util.js';
 import { icon } from '../icons.js';
 import { card, chip, status, tile, meter, empty, toast, form } from '../components.js';
-import { spot } from '../charts.js';
+import { spot, donut } from '../charts.js';
 import { pref, setPref } from '../prefs.js';
 import { renderSoon } from '../router.js';
 import * as store from '../store.js';
@@ -23,6 +23,22 @@ function openTx(id, preset) {
   });
 }
 
+// ---------- where it went: the month's spending as a donut, largest category first, with a list of amounts ----------
+// At most six segments: with more than six categories the five largest keep their names and the rest become Other.
+// Segments step from ink (largest) to light grey, so the list beside it carries the names; the total sits in the middle.
+function spendDonut(inM, exp, month) {
+  const byCat = {};
+  inM.filter((t) => t.type !== 'income').forEach((t) => { const c = t.category || 'Other'; byCat[c] = (byCat[c] || 0) + (+t.amount || 0); });
+  let cats = Object.keys(byCat).filter((c) => byCat[c] > 0).sort((a, b) => byCat[b] - byCat[a]).map((c) => ({ label: c, value: byCat[c], parts: [c] }));
+  if (cats.length > 6) { const rest = cats.slice(5); cats = cats.slice(0, 5).concat([{ label: 'Other', value: sum(rest, (x) => x.value), parts: rest.map((x) => x.label) }]); }
+  const mName = MONL[parse(month).getMonth()], share = (v) => (exp > 0 ? Math.round((v / exp) * 100) : 0) + '%';
+  const segs = cats.map((x) => ({ label: x.label, value: x.value, amount: fmtINR(x.value), tip: [x.label, fmtINR(x.value) + ' · ' + share(x.value) + ' of ' + mName + '’s spending', x.parts.length > 1 ? x.parts.join(', ') : ''] }));
+  const ring = donut(segs, { total: fmtINR(exp), sub: 'spent in ' + MON[parse(month).getMonth()], ariaLabel: 'Spending in ' + mName + ' by category: ' + (segs.length ? segs.map((s) => s.label + ' ' + s.amount + ' (' + share(s.value) + ')').join(', ') : 'nothing yet'), caption: 'Spending in ' + mName + ' by category' });
+  const list = segs.length ? html`<ul class="dn-legend">${segs.map((s, i) => html`<li><i class="key dn-k s${i}"></i><span class="nm">${s.label}${cats[i].parts.length > 1 ? html`<small>${cats[i].parts.join(', ')}</small>` : ''}</span><span class="am"><b>${s.amount}</b><small>${share(s.value)}</small></span></li>`)}</ul>`
+    : html`<div class="dn-empty"><p class="muted">Nothing spent in ${mName} yet.</p><button type="button" class="btn sm primary" data-act="tx-add" data-type="expense" style="margin-top:10px">${icon('plus')}Add an expense</button></div>`;
+  return html`<div class="dn-box"><div class="dn-wrap">${ring}${list}</div></div>`;
+}
+
 export default {
   head(M) { const month = pref('finMonth') || monthStart(M.t); return { title: 'Finance', sub: raw(esc(MONL[parse(month).getMonth()] + ' ' + month.slice(0, 4) + ' · everything stays on this device')), actions: raw('<button type="button" class="btn" data-act="tx-add" data-type="income">' + icon('plus') + 'Income</button><button type="button" class="btn primary" data-act="tx-add" data-type="expense">' + icon('plus') + 'Expense</button>') }; },
   render(M) {
@@ -36,11 +52,9 @@ export default {
       ${tile({ cls: 'hero', label: 'Spent', icon: 'arrowU', value: fmtINR(exp), foot: f.budget ? pct(exp / f.budget) + ' of the ' + fmtINR(f.budget) + ' budget' : 'no budget set' })}
       ${tile({ label: 'Saved this month', icon: 'coins', value: fmtINR(net), foot: inc ? 'savings rate ' + pct(net / inc) : 'add your income to see the rate' })}
       ${tile({ label: 'Total saved', icon: 'finance', value: fmtINR(totalNet), foot: f.savingsTarget ? pct(Math.max(0, totalNet) / f.savingsTarget) + ' of the ' + fmtINR(f.savingsTarget) + ' target' : 'set a savings target' })}</div>`;
-    const byCat = {}; inM.filter((t) => t.type !== 'income').forEach((t) => { const c = t.category || 'Other'; byCat[c] = (byCat[c] || 0) + (+t.amount || 0); });
-    const cats = Object.keys(byCat).sort((a, b) => byCat[b] - byCat[a]), mx = cats.length ? byCat[cats[0]] : 1;
-    const where = card({ cls: 'span-5', title: 'Where it went', icon: 'analytics', sub: 'Spending by category this month',
+    const where = card({ cls: 'span-5', title: 'Where it went', icon: 'analytics', sub: 'Spending by category this month, largest first',
       body: html`${f.budget ? html`<div class="between small" style="margin-bottom:6px"><span class="muted">Budget used</span><b style="font-weight:500">${fmtINR(exp)} / ${fmtINR(f.budget)}</b></div>${meter(clamp01(exp / f.budget), { tone: over ? 'bad' : '', label: 'Budget used' })}${over ? html`<p style="margin-top:8px">${status('Over budget by ' + fmtINR(exp - f.budget), 'bad')}</p>` : ''}` : html`<p class="hint" style="margin-top:0">Set a monthly budget to see how much is left. <button type="button" class="btn link" data-act="fin-settings">Set a budget</button></p>`}
-        ${cats.length ? html`<ul class="hbars" style="margin-top:12px">${cats.map((c, i) => html`<li><span>${c}</span><div class="hbar"><i class="${i === 0 ? 'on' : ''}" style="width:${(byCat[c] / mx * 100).toFixed(1)}%"></i></div><b class="num">${fmtINR(byCat[c])}</b></li>`)}</ul>` : html`<p class="muted" style="margin-top:12px">No spending recorded this month.</p>`}` });
+        ${spendDonut(inM, exp, month)}` });
     const months = []; for (let i = 5; i >= 0; i--) months.push(addMonths(month, -i));
     const spendBy = (m) => sum(all.filter((t) => t.type !== 'income' && t.date >= m && t.date <= monthEnd(m)), (t) => +t.amount || 0);
     const trend = card({ cls: 'span-7', title: 'Spending, six months', icon: 'clock', sub: f.budget ? 'Solid = spent · hatched = budget' : 'Spending per month', body: spot('fin-trend', 'bars', { labels: months.map((m) => MON[parse(m).getMonth()]), tips: months.map((m) => MONL[parse(m).getMonth()] + ' ' + m.slice(0, 4)), values: months.map((m) => (m <= monthStart(M.t) ? spendBy(m) : null)), targets: f.budget ? months.map(() => +f.budget) : null, highlight: 5, fmt: (v) => fmtINR(v), height: 200, ariaLabel: 'Spending for each of the last six months' + (f.budget ? ' against the monthly budget' : '') }) });

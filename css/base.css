@@ -29,7 +29,9 @@ table { border-collapse: collapse; width: 100%; }
 .num, table td, table th, .axis, .tick { font-variant-numeric: tabular-nums; }
 
 :focus { outline: none; }
-:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 8px; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 8px; animation: focus-ring .2s var(--ease); }
+/* the ring draws in a little: it closes from a slightly wider ring as it appears (anything with its own animation keeps it) */
+@keyframes focus-ring { from { outline-offset: 5px; outline-color: transparent; } }
 .hero :focus-visible { outline-color: var(--on-hero); }
 .dock :focus-visible, .bottombar :focus-visible { outline-color: var(--on-chrome); }
 /* the page takes the focus on every page change (for screen readers): no frame around the whole page */
@@ -87,8 +89,9 @@ html[data-nav="back"]::view-transition-new(main-view) { animation: .36s var(--ea
 .anim .rv, .anim .rv .tile { animation: none; }
 .rv.rv-in { opacity: 1; transform: none; }
 
+/* the device's "reduce motion": nothing moves (css/motion.css gives the motion level Still the same rules) */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: .001ms !important; animation-delay: 0s !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+  *, *::before, *::after { animation-duration: .001ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
   ::view-transition-old(main-view), ::view-transition-new(main-view), ::view-transition-group(morph), ::view-transition-old(morph), ::view-transition-new(morph) { animation: none !important; }
   .rv { opacity: 1; transform: none; }
 }

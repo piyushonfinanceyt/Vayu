@@ -1,12 +1,14 @@
 /* Analytics.
    Readiness scoreboard (option B) on top: the readiness gauge (actual vs expected), chapters burn-up vs the plan with the
    gap shaded and today's pace projected to the R1 deadline, and one bullet chart per paper.
+   Six papers at a glance: a radar of each paper's readiness against the plan's shape for today, and the papers ranked
+   weakest first with the one thing to do for each.
    Then: metric tiles · study hours vs target (weekly bars, cumulative vs plan) · marks trend per paper (six small
    multiples) · consistency heatmap · XP over time · overall progress vs expected · life-area trend · subject progress. */
-import { html, raw, esc, fmt1, fmtN, fmtD, fmtDS, plural, diff, addDays, sum, pct, clamp, signed } from '../util.js';
+import { html, raw, esc, fmt1, fmtN, fmtD, fmtDS, plural, diff, addDays, sum, pct, clamp, signed, sortBy } from '../util.js';
 import { icon } from '../icons.js';
 import { card, chip, status, tile, meter } from '../components.js';
-import { spot, gauge } from '../charts.js';
+import { spot, gauge, radar } from '../charts.js';
 import { studyHeatmap, heatLegend, paperMultiples, paperBullets, passOutlook, leakCard } from './insights.js';
 import * as forecast from '../forecast.js';
 import { openReview } from '../weekly.js';
@@ -32,6 +34,51 @@ function scoreboard(M) {
   });
   const bullets = card({ title: 'Every paper against its checkpoint target', icon: 'target', sub: 'Last full paper · grey band = below pass ' + Math.round(st.passLine * 100) + ' · tick = the target for the next checkpoint', body: paperBullets(M) });
   return html`<div class="grid">${hero}${burn}</div>${bullets}`;
+}
+
+// ---------- six papers at a glance: each paper's readiness on one radar, the weakest first in a list ----------
+// Readiness (0-100) = the average of R1 done, revision done (R2 + R3 ticks of 2 per chapter) and the last full paper as a
+// share of its checkpoint target (capped at 100%). The plan's shape for today: chapters planned by today (original
+// plan), the plan's revision pace, and 100% once a full paper of that subject was due.
+const P100 = (x) => Math.round(x * 100);
+function paperRows(M) {
+  const t = M.t, revE = clamp(M.EXP.revision(t) / 100, 0, 1);
+  return M.worlds.map((w) => {
+    const ch = M.chapters.filter((c) => c.subject === w.key), n = ch.length || 1, last = w.last;
+    const r1 = w.done / n, rev = (w.rev1 + w.rev2) / (2 * n), pap = last ? Math.min(1, last.score / (last.target || 1)) : 0;
+    const r1E = ch.filter((c) => c.planDate <= t).length / n, papE = w.fights.some((f) => f.planDate <= t) ? 1 : 0;
+    const value = (100 * (r1 + rev + pap)) / 3, expected = (100 * (r1E + revE + papE)) / 3;
+    // the one thing: R1 first when it is clearly behind the plan (revision needs the chapter read first); otherwise the
+    // part furthest behind the plan; when none is behind, the part with the most left to do
+    let k = sortBy([['r1', r1E - r1], ['rev', revE - rev], ['pap', papE - pap]], (g) => -g[1])[0][0];
+    if (Math.max(r1E - r1, revE - rev, papE - pap) <= 0.02) k = sortBy([['r1', r1], ['rev', rev], ['pap', pap]], (g) => g[1])[0][0];
+    if (r1E - r1 >= 0.1) k = 'r1';
+    if (k === 'rev' && !w.done) k = 'r1';
+    const nb = w.nextBoss;
+    let todo;
+    if (r1 >= 1 && rev >= 1 && pap >= 1) todo = { text: 'Every part is complete. Keep it warm with one timed set a day.', href: '#/mocks' };
+    else if (k === 'r1') { const nx = sortBy(ch.filter((c) => c.status !== 'done'), (c) => c.planned)[0]; todo = { text: 'Finish R1: ' + plural(n - w.done, 'chapter') + ' left' + (nx ? ', next #' + nx.id + ' ' + nx.name : ''), href: '#/subjects?world=' + encodeURIComponent(w.key) }; }
+    else if (k === 'rev') { const r2 = ch.filter((c) => c.status === 'done' && !c.rev1).length, r3 = ch.filter((c) => c.rev1 && !c.rev2).length; todo = { text: r2 ? 'Revise: ' + plural(r2, 'chapter') + ' waiting for R2' : 'Revise: ' + plural(r3, 'chapter') + ' waiting for R3', href: '#/revision' }; }
+    else if (!last) todo = { text: nb ? 'Write your first full paper on ' + fmtD(nb.date) : 'Write a full paper: none is left in the plan, add one on a fix-it day', href: '#/mocks' + (nb ? '?id=' + nb.id : '') };
+    else todo = { text: last.score < last.target ? 'Lift the next paper from ' + P100(last.score) + ' to ' + P100(w.nextTarget) + (nb ? ' on ' + fmtDS(nb.date) : '') : 'Hold ' + P100(last.score) + ' or more in the next paper' + (nb ? ' on ' + fmtDS(nb.date) : ''), href: '#/mocks' + (nb ? '?id=' + nb.id : '') };
+    const tip = [w.code + ' ' + w.short + ' · readiness ' + Math.round(value), 'R1 done ' + pct(r1) + ' · plan ' + pct(r1E), 'Revision ' + pct(rev) + ' · plan ' + pct(revE), last ? 'Last paper ' + P100(last.score) + ' of target ' + P100(last.target) + ' · ' + pct(pap) : 'No full paper yet', 'Plan expects ' + Math.round(expected) + ' today'];
+    return { w, value, expected, gap: value - expected, todo, tip };
+  });
+}
+function paperRadar(M) {
+  const rows = paperRows(M), ranked = sortBy(rows, (r) => r.value - r.expected / 1000);
+  const verdict = (g) => (g >= 3 ? status('Ahead of plan', 'good') : g > -3 ? status('On pace', 'good') : status(Math.round(-g) + ' behind plan', g > -15 ? 'warn' : 'bad'));
+  const nothing = rows.every((r) => r.value < 0.5);
+  const shape = radar(rows.map((r) => ({ code: r.w.code, short: r.w.short, c: r.w.c, value: r.value, expected: r.expected, tip: r.tip })), {
+    ariaLabel: 'Readiness per paper: ' + rows.map((r) => r.w.code + ' ' + Math.round(r.value) + ' (plan ' + Math.round(r.expected) + ')').join(', '), caption: 'Readiness per paper against the plan today'
+  });
+  return card({
+    cls: 'rd-card', id: 'six-papers', title: 'Six papers at a glance', icon: 'analytics',
+    sub: 'Readiness 0–100 per paper: the average of R1 done, revision done (R2 + R3) and your last full paper as a share of its target',
+    actions: html`<span class="legend" style="margin:0"><span><i class="key line" style="--c:var(--ink)"></i>you</span><span><i class="key dash" style="--c:var(--ink-3)"></i>plan today</span></span>`,
+    body: html`<div class="rd-wrap"><div class="rd-cols"><div>${shape}${nothing ? html`<p class="hint rd-empty">Nothing done yet, so your shape sits at the centre. <a href="#/subjects">Mark your first chapter done</a> and it grows.</p>` : ''}</div>
+      <ol class="rd-list" aria-label="Papers, weakest first">${ranked.map((r) => html`<li><span class="rd-name"><i class="dot" style="--c:${r.w.c}"></i><b>${r.w.code} ${r.w.short}</b>${verdict(r.gap)}</span><span class="rd-num"><b>${Math.round(r.value)}</b>plan ${Math.round(r.expected)}</span><span class="rd-do"><a href="${r.todo.href}">${r.todo.text}</a></span></li>`)}</ol></div></div>`
+  });
 }
 
 export default {
@@ -65,7 +112,7 @@ export default {
     const laFrom = areas.length ? areas.map((x) => x.points[0].date).sort()[0] : M.t;
     const lifeCard = card({ cls: 'span-7', title: 'Life areas', icon: 'activity', sub: 'Each area’s progress to its own target · change them in Settings', actions: html`<span class="legend" style="margin:0">${areas.map((x) => html`<span><i class="key line" style="--c:${x.color}"></i>${x.name} ${Math.round(x.latest.value)}%</span>`)}</span>`, body: areas.length ? spot('an-life', 'line', { height: 220, x: { type: 'date', from: laFrom, to: M.t > laFrom ? M.t : addDays(laFrom, 7) }, y: { min: 0, max: 100, ticks: [0, 25, 50, 75, 100] }, fmtY: (v) => Math.round(v) + '%', series: areas.map((x) => ({ id: x.id, name: x.name, color: x.color, dots: false, points: x.points.filter((p, i) => i % 2 === 0 || i === x.points.length - 1).map((p) => ({ x: p.date, y: p.value })) })), ariaLabel: 'Progress in each life area over time' }) : html`<p class="muted">No life area has data yet.</p>` });
     const subj = card({ cls: 'span-5', title: 'Subject progress', icon: 'book', sub: 'Chapters done per paper', body: html`<ul class="hbars">${M.worlds.map((w) => html`<li><span class="row" style="gap:8px"><i class="dot" style="--c:${w.c}"></i>${w.code} ${w.short}</span><div class="hbar"><i style="width:${(w.pct * 100).toFixed(1)}%"></i></div><b class="num">${w.done}/${w.chapters}</b></li>`)}</ul>` });
-    return html`${scoreboard(M)}${tiles}
+    return html`${scoreboard(M)}${paperRadar(M)}${tiles}
       ${passOutlook(M, { cls: 'ol-card' })}
       ${leakCard(M)}
       <div class="grid">${hoursBars}${cumCard}</div>

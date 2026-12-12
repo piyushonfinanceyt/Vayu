@@ -31,11 +31,18 @@ import * as voice from './voice.js';
 import { openTalk } from './talk.js';
 import * as hyper from './hyper.js';
 import * as feel from './feel.js';
+import * as fx from './fx.js';
 import * as wins from './wins.js';
 import * as dayclose from './dayclose.js';
+import { openThemePicker } from './themepick.js';
 
 // ---------- global actions (views add their own in `actions`) ----------
-const toggleTheme = () => { setTheme(resolvedTheme() === 'dark' ? 'light' : 'dark'); renderSoon(); toast((resolvedTheme() === 'dark' ? 'Dark' : 'Light') + ' theme', { icon: resolvedTheme() === 'dark' ? 'moon' : 'sun', ms: 1400 }); };
+// light ↔ dark; the new look spreads from the control you used (the dock's button), else from the middle (T, menus)
+const toggleTheme = (el) => {
+  const to = resolvedTheme() === 'dark' ? 'light' : 'dark';
+  fx.themeSwap(() => { setTheme(to); renderSoon(); }, el && el.nodeType === 1 ? el : null);
+  toast((to === 'dark' ? 'Dark' : 'Light') + ' theme', { icon: to === 'dark' ? 'moon' : 'sun', ms: 1400 });
+};
 // "What now?": start the chosen task (a chapter or revision opens Deep focus already set up)
 function runNow(it) {
   if (it.focus) { if (!focus.active()) timer.startFocus(it.mins, it.focus); focus.enter(); }
@@ -65,6 +72,7 @@ const commands = () => [
   { label: 'Enter mock marks', hint: 'Mock Tests', icon: 'mocks', fn: () => go('#/mocks') },
   { label: 'Open today in the Study Plan', hint: 'Mission briefing', icon: 'calcheck', fn: () => go('#/study-plan') },
   { label: (resolvedTheme() === 'dark' ? 'Light' : 'Dark') + ' theme', hint: 'Theme · T', icon: resolvedTheme() === 'dark' ? 'sun' : 'moon', fn: toggleTheme },
+  { label: 'Change colour theme', hint: 'Appearance · light or dark, motion and every colour theme, with previews', icon: 'palette', fn: () => openThemePicker() },
   { label: 'Keyboard shortcuts', hint: '?', icon: 'keyboard', fn: shortcutsHelp }
 ].filter(Boolean);
 export const GLOBAL = {
@@ -82,9 +90,10 @@ export const GLOBAL = {
   focus: (el) => focus.openSetup(el && el.dataset && el.dataset.subject ? { kind: 'subject', subject: el.dataset.subject, chapterId: el.dataset.chapter || '' } : undefined),
   theme: toggleTheme,
   more: (el) => moreMenu(el),
-  'more-sheet': () => moreSheet({ palette: GLOBAL.palette, timer: GLOBAL.timer, theme: toggleTheme, hyper: toggleHyper }),
+  'more-sheet': () => moreSheet({ palette: GLOBAL.palette, timer: GLOBAL.timer, theme: toggleTheme, hyper: toggleHyper, colours: () => openThemePicker($('#bottombar [data-act="more-sheet"]')) }),
+  'theme-pick': (el) => openThemePicker(el),
   notifications: (el) => notifications(el, model()),
-  profile: (el) => profileMenu(el, model(), { shortcuts: shortcutsHelp, theme: toggleTheme, install: pwa.state.installEvent ? () => pwa.install() : null, voice: voice.supported() ? { on: voice.on(), fn: toggleVoice } : null }),
+  profile: (el) => profileMenu(el, model(), { shortcuts: shortcutsHelp, theme: toggleTheme, colours: () => openThemePicker(el), install: pwa.state.installEvent ? () => pwa.install() : null, voice: voice.supported() ? { on: voice.on(), fn: toggleVoice } : null }),
   brief: briefMe,
   ask: () => openTalk(),
   'quiz-aloud': () => openTalk({ quiz: true }),

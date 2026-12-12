@@ -296,3 +296,159 @@
   --brand: #5fae86; --on-brand: #0b2116; --on-brand-2: #173826;
   --hero: #e8eeec; --on-hero: #141b19; --on-hero-2: #4a5752; --hero-track: #c9d3cf;
 }
+
+/* ---------- eight more (themes.css holds their decor and motion) ---------- */
+/* Chai: milky tea, cinnamon and cardamom. Colour only: a beige page with cream cards, a cinnamon hero and a
+   cardamom-green mark; at night the brew is roasted brown and the hero turns to cream. */
+:root[data-palette="chai"] {
+  --bg: #efe4d2; --surface: #fffaf1; --soft: #e6d8c2; --soft-2: #f8f0e3;
+  --ink: #2a1d14; --ink-2: #533f33; --ink-3: #6a5545; --ink-4: #a8957f;
+  --line: #e7dac6; --line-2: #d6c4aa; --hatch: #cbb79b; --track: #ece0cc;
+  --brand: #4f6b30; --on-brand: #f8f5ea; --on-brand-2: #e1e9d3;
+  --hero: #4a2a1a; --on-hero: #fbf1e2; --on-hero-2: #d6bea6; --hero-track: #6a4330;
+  --good: #0f6a37; --warn: #7a4900; --bad: #a42824;   /* a shade deeper, so status words stay 4.5:1 on the beige --soft */
+}
+:root[data-palette="chai"][data-theme="dark"] {
+  --bg: #17100b; --surface: #21170f; --soft: #2b1f15; --soft-2: #281c13;
+  --ink: #f5e9d8; --ink-2: #dcc8b0; --ink-3: #b29c84; --ink-4: #7b6754;
+  --line: #33261b; --line-2: #463526; --hatch: #533f2e; --track: #33261b;
+  --brand: #9cbf6e; --on-brand: #17240a; --on-brand-2: #24380f;
+  --hero: #f5e9d8; --on-hero: #2a1d14; --on-hero-2: #6a5545; --hero-track: #ddcbb2;
+  --good: #5fd391; --warn: #f2b955; --bad: #ff8a80;   /* back to the dark status inks (the light block above sets deeper ones) */
+}
+/* Blueprint: drafting paper ruled in a fine grid, navy ink, a blueprint-blue hero and the orange of a drafting pencil;
+   at night the classic blueprint, a deep blue sheet with a pale grid and a pale hero. */
+:root[data-palette="blueprint"] {
+  --bg: #eceff0; --surface: #fbfcfc; --soft: #e0e5e8; --soft-2: #f3f6f7;
+  --ink: #0d1f3c; --ink-2: #33445f; --ink-3: #4b5a72; --ink-4: #93a0b3;
+  --line: #d8dfe5; --line-2: #c2ccd6; --hatch: #b5c1cd; --track: #e2e8ec;
+  --brand: #e0752d; --on-brand: #2a1203; --on-brand-2: #3f1e06;
+  --hero: #1d4f91; --on-hero: #f2f7fd; --on-hero-2: #bcd1ea; --hero-track: #3566a6;
+  --good: #0f6a37; --warn: #7a4900; --bad: #a42824;
+  --bp-grid: rgba(29, 79, 145, .075); --bp-grid-2: rgba(29, 79, 145, .15);
+}
+:root[data-palette="blueprint"][data-theme="dark"] {
+  --bg: #0e2a4f; --surface: #133461; --soft: #183c6c; --soft-2: #173a69;
+  --ink: #eef4fc; --ink-2: #c8d8ee; --ink-3: #a2badb; --ink-4: #6d8ab3;
+  --line: #22487b; --line-2: #2f5891; --hatch: #3a649f; --track: #1f4475;
+  --brand: #f39a52; --on-brand: #2a1203; --on-brand-2: #3f1e06;
+  --hero: #e9f1fb; --on-hero: #0d1f3c; --on-hero-2: #3d5577; --hero-track: #c5d6ec;
+  --bp-grid: rgba(220, 235, 255, .07); --bp-grid-2: rgba(220, 235, 255, .15);
+  --good: #5fd391; --warn: #f2b955; --bad: #ff8a80;
+  --good-bg: #0f3a33; --warn-bg: #3a3120; --bad-bg: #3d2033;
+}
+/* Aurora: northern lights. Night navy with curtains of green, teal and a little violet drifting behind the top of the
+   page; by day a pale arctic morning with faint pastel curtains. The mark is aurora green with dark text on it. */
+:root[data-palette="aurora"] {
+  --bg: #edf2f5; --surface: #fbfdfe; --soft: #dfe7ed; --soft-2: #f3f7f9;
+  --ink: #0c1729; --ink-2: #33415a; --ink-3: #44526a; --ink-4: #94a1b2;
+  --line: #dae3ea; --line-2: #c4cfd9; --hatch: #b7c3ce; --track: #e2e9ef;
+  --brand: #2fbf86; --on-brand: #032419; --on-brand-2: #083826;
+  --hero: #0f1d3a; --on-hero: #eaf3f7; --on-hero-2: #a8bbce; --hero-track: #24365a;
+  --good: #0f6a37; --warn: #7a4900; --bad: #a42824;
+  --au-1: #4fc996; --au-2: #48b9cf; --au-3: #9c8cf0; --au-a: .42;
+}
+:root[data-palette="aurora"][data-theme="dark"] {
+  --bg: #070d1c; --surface: #0f1729; --soft: #152036; --soft-2: #131d32;
+  --ink: #e8f0f7; --ink-2: #bccbdb; --ink-3: #a3b5c9; --ink-4: #5b6b80;
+  --line: #1b2740; --line-2: #283653; --hatch: #33425f; --track: #1b2740;
+  --brand: #4fe0a0; --on-brand: #04261a; --on-brand-2: #0a3a27;
+  --hero: #e6f2f4; --on-hero: #0a1424; --on-hero-2: #405268; --hero-track: #c3d6dc;
+  --good: #5fd391; --warn: #f2b955; --bad: #ff8a80;
+  --au-1: #3ddc97; --au-2: #2bc4c4; --au-3: #8b7cf6; --au-a: .3;
+}
+/* Sakura: cherry blossom. A blossom-pink page with near-white cards, a deep plum hero and a sakura-pink mark (dark text
+   on it); at night a plum sky with a blossom hero. A few petals drift down behind the cards. */
+:root[data-palette="sakura"] {
+  --bg: #f8e6ea; --surface: #fffbfc; --soft: #f0d8de; --soft-2: #fdf1f4;
+  --ink: #2b1420; --ink-2: #553646; --ink-3: #6f4d5e; --ink-4: #b493a2;
+  --line: #f0d6dd; --line-2: #e2bfc9; --hatch: #d8b2be; --track: #f4dfe4;
+  --brand: #f4a7bb; --on-brand: #3d0f24; --on-brand-2: #561a35;
+  --hero: #4a1d3a; --on-hero: #fdeef3; --on-hero-2: #dcb4c6; --hero-track: #6a3557;
+  --good: #0f6a37; --warn: #7a4900; --bad: #a42824;
+  --sk-petal: #ec97ae; --sk-a: .85;
+}
+:root[data-palette="sakura"][data-theme="dark"] {
+  --bg: #1a0f17; --surface: #261621; --soft: #311e2b; --soft-2: #2d1b28;
+  --ink: #fbe9ef; --ink-2: #e5c7d3; --ink-3: #bd9aab; --ink-4: #82667a;
+  --line: #3a2532; --line-2: #4e3343; --hatch: #5b3e50; --track: #3a2532;
+  --brand: #f4a7bb; --on-brand: #3d0f24; --on-brand-2: #561a35;
+  --hero: #f9dde5; --on-hero: #3a1530; --on-hero-2: #74435f; --hero-track: #ecc1ce;
+  --good: #5fd391; --warn: #f2b955; --bad: #ff8a80;
+  --sk-petal: #f4b6c6; --sk-a: .42;
+}
+/* Broadsheet: a newspaper. Newsprint page, paper-white cards, a black hero printed in newsprint and the masthead red;
+   the night edition is near-black with a newsprint hero. Titles and big figures are set in Newsreader. */
+:root[data-palette="broadsheet"] {
+  --bg: #eeebe3; --surface: #fbfaf6; --soft: #e3dfd5; --soft-2: #f4f2ec;
+  --ink: #111111; --ink-2: #3b3a37; --ink-3: #5a5853; --ink-4: #9b988f;
+  --line: #dedad0; --line-2: #c9c4b8; --hatch: #bdb8ab; --track: #e6e2d8;
+  --brand: #b3121b; --on-brand: #fff7f2; --on-brand-2: #f5dcd8;
+  --hero: #141414; --on-hero: #efebe2; --on-hero-2: #aaa69c; --hero-track: #34332f;
+  --good: #0f6a37; --warn: #7a4900; --bad: #a42824;
+  --font-display: 'Newsreader', Georgia, 'Times New Roman', serif;
+}
+:root[data-palette="broadsheet"][data-theme="dark"] {
+  --bg: #0e0e0d; --surface: #181817; --soft: #212120; --soft-2: #1e1e1c;
+  --ink: #ece8df; --ink-2: #c6c2b8; --ink-3: #9a968d; --ink-4: #66635d;
+  --line: #2a2a28; --line-2: #3b3a37; --hatch: #46453f; --track: #2a2a28;
+  --brand: #c4242c; --on-brand: #fff7f2; --on-brand-2: #fde3df;
+  --hero: #ebe6da; --on-hero: #121212; --on-hero-2: #57544c; --hero-track: #d2ccbe;
+  --good: #5fd391; --warn: #f2b955; --bad: #ff8a80;
+}
+/* Night drive: synthwave, kept quiet. Deep indigo with a pale lilac hero and a hot-pink mark (dark text on it); by day a
+   dusk-lavender page with a deep indigo hero. The countdown has a grid floor running to a striped sun. */
+:root[data-palette="drive"] {
+  --bg: #ebe5f5; --surface: #fbf9ff; --soft: #dfd7ef; --soft-2: #f4f0fb;
+  --ink: #17123a; --ink-2: #3f3866; --ink-3: #574f80; --ink-4: #9d95c0;
+  --line: #e0d9ef; --line-2: #cbc2e3; --hatch: #bfb5da; --track: #e5dff3;
+  --brand: #c41d6f; --on-brand: #ffffff; --on-brand-2: #fde6f1;
+  --hero: #1b1645; --on-hero: #f1ecff; --on-hero-2: #b4aae2; --hero-track: #332c6b;
+  --good: #0f6a37; --warn: #7a4900; --bad: #a42824;
+  --nd-grid: rgba(255, 120, 200, .2); --nd-sun-1: #ff5fa8; --nd-sun-2: #ffa25a; --nd-sun-a: 42%;
+}
+:root[data-palette="drive"][data-theme="dark"] {
+  --bg: #0d0b22; --surface: #161334; --soft: #1e1a44; --soft-2: #1b1840;
+  --ink: #ece8ff; --ink-2: #c8c1ee; --ink-3: #a199cf; --ink-4: #6b6499;
+  --line: #252052; --line-2: #332d68; --hatch: #3d3676; --track: #252052;
+  --brand: #ff4fa3; --on-brand: #2b0518; --on-brand-2: #45092a;
+  --hero: #e7defc; --on-hero: #1a1240; --on-hero-2: #574c8a; --hero-track: #cbbff0;
+  --good: #5fd391; --warn: #f2b955; --bad: #ff8a80;
+  --nd-grid: rgba(60, 30, 140, .16); --nd-sun-1: #ff4fa3; --nd-sun-2: #ff9a3d; --nd-sun-a: 34%;
+}
+/* High contrast: for bright light and low vision. Pure black and white, 2px borders instead of shadows, strong status
+   colours, muted text no lighter than 7:1 and a 3px focus ring (themes.css). No decor and no motion of its own. */
+:root[data-palette="contrast"] {
+  --bg: #ffffff; --surface: #ffffff; --soft: #ececec; --soft-2: #f4f4f4;
+  --ink: #000000; --ink-2: #1f1f1f; --ink-3: #3d3d3d; --ink-4: #6b6b6b;
+  --line: #6e6e6e; --line-2: #1a1a1a; --hatch: #8c8c8c; --track: #d6d6d6;
+  --brand: #0b3a82; --on-brand: #ffffff; --on-brand-2: #e3ecff;
+  --hero: #000000; --on-hero: #ffffff; --on-hero-2: #d6d6d6; --hero-track: #4d4d4d;
+  --good: #0a5a2a; --good-bg: #d9f2e1; --good-mark: #12803f;
+  --warn: #6b3d00; --warn-bg: #fbe8c6; --warn-mark: #b86e00;
+  --bad: #8e0a0a; --bad-bg: #fbe0e0; --bad-mark: #c41a1a;
+  --info: #0b3a82; --info-bg: #e3ecff;
+  --shadow: none; --shadow-pop: 0 0 0 2px var(--ink);
+  --ring: 0 0 0 2px var(--bg), 0 0 0 5px var(--ink);
+}
+:root[data-palette="contrast"][data-theme="dark"] {
+  --bg: #000000; --surface: #000000; --soft: #161616; --soft-2: #101010;
+  --ink: #ffffff; --ink-2: #e6e6e6; --ink-3: #c2c2c2; --ink-4: #8c8c8c;
+  --line: #8c8c8c; --line-2: #e6e6e6; --hatch: #737373; --track: #333333;
+  --brand: #9cc3ff; --on-brand: #000000; --on-brand-2: #1a1a1a;
+  --hero: #ffffff; --on-hero: #000000; --on-hero-2: #333333; --hero-track: #bfbfbf;
+  --good: #7ee2a2; --good-bg: #00290f; --good-mark: #4fd17f;
+  --warn: #ffd27a; --warn-bg: #2e1f00; --warn-mark: #f2b43c;
+  --bad: #ff9c94; --bad-bg: #3a0606; --bad-mark: #ff6b60;
+  --info: #9cc3ff; --info-bg: #071a3a;
+  --shadow: none; --shadow-pop: 0 0 0 2px var(--ink);
+}
+/* True black: Vayu's own light theme by day; at night a pure black page for OLED screens with near-black cards, the
+   sea-teal mark and a cream hero. */
+:root[data-palette="oled"][data-theme="dark"] {
+  --bg: #000000; --surface: #0e0e0e; --soft: #161616; --soft-2: #141414;
+  --ink: #f1f0eb; --ink-2: #c4c2b9; --ink-3: #9b998f; --ink-4: #66645e;
+  --line: #1f1f1e; --line-2: #2e2e2c; --hatch: #3a3936; --track: #1f1f1e;
+  --brand: #1f5052; --on-brand: #eef1ec; --on-brand-2: #c6d6d2;
+  --hero: #f3ecdc; --on-hero: #121211; --on-hero-2: #5f5b52; --hero-track: #d8d0bd;
+}

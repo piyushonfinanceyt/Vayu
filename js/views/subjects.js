@@ -1,13 +1,14 @@
-/* Subjects: the 105 chapters across P1–P6. Paper cards, filters (paper, status, priority, overdue / soon / done in
+/* Subjects: the 105 chapters across P1–P6. The chapter sky, the syllabus waffle (a square per chapter, a block per
+   paper; a square opens its chapter in the list), paper cards, filters (paper, status, priority, overdue / soon / done in
    Sep '26, search), then a List (status, R2 / R3 ticks, questions, notes per chapter) or a Board (kanban:
    Pending · In progress · Done · Revised, drag a card or use its Move menu). Same fields as the original "Quests". */
-import { html, raw, esc, fmt1, fmtN, fmtD, fmtDS, plural, diff, addDays, mondayOf, sum, pct } from '../util.js';
+import { html, raw, esc, fmt1, fmtN, fmtD, fmtDS, plural, diff, addDays, mondayOf, sum, pct, reducedMotion } from '../util.js';
 import { icon } from '../icons.js';
 import { card, chip, status, seg, meter, empty, menu, prio } from '../components.js';
 import { recSeg, bind } from './parts.js';
 import { pref, setPref, setPrefs, isOpen } from '../prefs.js';
 import { renderSoon } from '../router.js';
-import { trendLine } from '../charts.js';
+import { trendLine, waffle } from '../charts.js';
 import * as store from '../store.js';
 
 const flagChip = (f) => (f === 'overdue' ? status('Overdue', 'bad') : f === 'today' ? chip('Today', 'ink', 'flag') : f === 'soon' ? chip('Due soon', 'line', 'clock') : '');
@@ -100,6 +101,59 @@ function sky(M, qW) {
     body: html`<div class="sky ${qW !== 'all' ? 'has-sel' : ''} ${intro ? 'intro' : ''}">${cls}</div>`
   });
 }
+// ---------- syllabus at a glance: every chapter a square, a block per paper, the most done at the bottom ----------
+// Blocks stand on one baseline, so a block's height is its paper's size. A square opens its chapter in the list.
+const WF_SAY = ['Not started', 'In progress', 'Done (R1)', 'Done, R2 too', 'Done, R2 and R3'];
+function syllabusWaffle(M) {
+  const rows = [], all = [0, 0, 0, 0, 0];
+  const groups = M.worlds.map((w) => {
+    const ch = M.chapters.filter((c) => c.subject === w.key).map((c) => ({ c, lv: LV(c) }));
+    ch.sort((a, b) => b.lv - a.lv || (a.c.planned < b.c.planned ? -1 : a.c.planned > b.c.planned ? 1 : a.c.id - b.c.id));
+    const cnt = [0, 0, 0, 0, 0];
+    ch.forEach((x) => { cnt[x.lv]++; all[x.lv]++; });
+    const items = ch.map(({ c, lv }) => {
+      rows.push(['#' + c.id + ' ' + c.name, w.code + ' ' + w.short, WF_SAY[lv], fmtD(c.planned)]);
+      const when = 'Planned ' + fmtD(c.planned) + (c.flag === 'overdue' ? ' · overdue' : c.flag === 'today' ? ' · today' : '');
+      return { id: c.id, lv, tip: ['#' + c.id + ' ' + c.name, w.code + ' ' + w.short + ' · ' + WF_SAY[lv], when, 'Click, Enter or a second tap opens it'] };
+    });
+    const done = cnt[2] + cnt[3] + cnt[4];
+    return { code: w.code, short: w.short, c: w.c, done, total: ch.length, items, say: w.code + ' ' + w.short + ': ' + done + ' of ' + ch.length + ' chapters done, ' + (cnt[3] + cnt[4]) + ' revised, ' + cnt[1] + ' in progress, ' + cnt[0] + ' not started' };
+  });
+  const n = M.chapters.length, rev = all[3] + all[4];
+  return card({
+    cls: 'wf-card', title: 'Syllabus at a glance', icon: 'grid', sub: 'All ' + n + ' chapters, one square each, a block per paper · the most done sit at the bottom',
+    actions: chip(M.done + ' of ' + n + ' done' + (rev ? ' · ' + rev + ' revised' : '')),
+    body: html`<div class="legend"><span><i class="key wf-k wf-k4"></i>R3 done</span><span><i class="key wf-k wf-k3"></i>R2 done</span><span><i class="key wf-k"></i>done (R1)</span><span><i class="key wf-k wf-k1"></i>in progress</span><span><i class="key wf-k hatch"></i>not started</span></div>
+      ${waffle(groups, { rows, caption: 'Every chapter and its status', ariaLabel: M.done + ' of ' + n + ' chapters done, ' + rev + ' revised, ' + all[1] + ' in progress, ' + all[0] + ' not started' })}
+      ${M.done || all[1] ? '' : html`<p class="hint">Nothing marked yet. Set a chapter to In progress or Done in the list below and its square fills in.</p>`}`
+  });
+}
+// a square opens its chapter in the list (the chapter menu's "Open in the list")
+function openChapter(id) {
+  setPrefs({ subjView: 'list', qSearch: '#' + id, qWorld: 'all', qStatus: 'all', qPri: 'all', qFlag: 'all' });
+  renderSoon();
+  setTimeout(() => {
+    const row = document.getElementById('ch-' + id);
+    if (!row) return;
+    row.scrollIntoView({ block: 'center', behavior: reducedMotion() ? 'auto' : 'smooth' });
+    const f = row.querySelector('button, select, input'); if (f) f.focus({ preventScroll: true });
+  }, 180);
+}
+// mouse: a click opens it. Touch: the first tap shows the tooltip, a second tap on the same square opens it.
+let wfWasOn = false;
+document.addEventListener('pointerdown', (e) => { const s = e.target.closest && e.target.closest('.wf-s'); wfWasOn = !!(s && s.classList.contains('on')); }, true);
+document.addEventListener('click', (e) => {
+  const s = e.target.closest && e.target.closest('.wf-s[data-ch]');
+  if (!s || (e.pointerType && e.pointerType !== 'mouse' && !wfWasOn)) return;
+  openChapter(s.dataset.ch);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  const s = document.activeElement && document.activeElement.closest && document.activeElement.closest('.wf-s[data-ch]');
+  if (!s) return;
+  e.preventDefault(); openChapter(s.dataset.ch);
+});
+
 // remember how every chapter stood when the sky was last drawn, so the next drawing knows which stars moved up
 function skySeen(M) {
   const now = {}; M.chapters.forEach((c) => { now[c.id] = LV(c); });
@@ -176,7 +230,7 @@ export default {
   },
   render(M) {
     const F = filtered(M), mode = pref('subjView', 'list');
-    return html`${sky(M, F.qW)}${paperCards(M, F.qW)}${filters(M, F)}
+    return html`${sky(M, F.qW)}${syllabusWaffle(M)}${paperCards(M, F.qW)}${filters(M, F)}
       ${card({ title: F.qW === 'all' ? 'All papers' : M.WMAP[F.qW].code + ' ' + F.qW, icon: mode === 'board' ? 'grid' : 'book', actions: chip(plural(F.list.length, 'chapter')), cls: mode === 'board' ? 'board-card' : '', body: mode === 'board' ? boardBody(M, F) : html`<div class="chlist">${listBody(M, F)}</div>` })}`;
   },
   after(page, M) { skySeen(M); },

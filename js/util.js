@@ -78,7 +78,11 @@ export const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.strin
 export const uid = (prefix) => (prefix || 'id') + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 export const sortBy = (arr, f) => arr.slice().sort((a, b) => { const x = f(a), y = f(b); return x < y ? -1 : x > y ? 1 : 0; });
 export const debounce = (fn, ms) => { let t = 0; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
-export const reducedMotion = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+// nothing moves: the device's "reduce motion", or Vayu's own motion level set to Still (fx.js, data-motion on <html>)
+export const reducedMotion = () => {
+  try { if (document.documentElement.getAttribute('data-motion') === 'still') return true; } catch (e) { /* no document */ }
+  try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }
+};
 
 // CSV: rows = array of objects, cols = [[key | fn, header]]
 export const csv = (rows, cols) => {

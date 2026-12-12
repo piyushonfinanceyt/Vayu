@@ -3,7 +3,7 @@
    Press: anything you tap sinks a little while your finger is down and eases back when you let go. How far it sinks
    follows its size, so a small icon and a wide card feel equally deep (about 2–3px a side). It uses the separate
    `scale` property, so it adds to whatever transform an element already has.
-   All of it stays still with "reduce motion". */
+   All of it stays still with "reduce motion" or the motion level Still (fx.js). */
 import { reducedMotion } from './util.js';
 
 export const DUR = { tap: 120, quick: 180, short: 300, base: 450, roll: 700, long: 1200 };
@@ -23,6 +23,7 @@ const on = () => !reducedMotion() && !!Element.prototype.animate;
 const mark = () => document.documentElement.classList.toggle('press-js', on());
 mark();
 try { matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', mark); } catch (e) { /* old browsers */ }
+window.addEventListener('vayu:motion', mark);   // the motion level changed (fx.js setMotion)
 
 function release() {
   if (!held) return;

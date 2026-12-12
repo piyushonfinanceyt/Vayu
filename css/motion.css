@@ -1,0 +1,82 @@
+/* App-wide motion on top of base.css: the motion levels (js/fx.js sets data-motion on <html>), the theme change
+   reveal, sliding selectors, lists that glide and charts that settle in. Loaded last.
+   Full: everything. Calm: transitions stay, ambient theme loops stop (themes.css). Still: nothing moves, the same as
+   the device's "reduce motion".
+   Everything here arrives and settles (--ease); leaving is quicker than arriving (--ease-in). No bounce, no loops. */
+
+/* ---------- Still: exactly what base.css does for the device's "reduce motion" ---------- */
+:root[data-motion="still"], :root[data-motion="still"] *, :root[data-motion="still"] *::before, :root[data-motion="still"] *::after {
+  animation-duration: .001ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important;
+  transition-duration: .001ms !important; scroll-behavior: auto !important;
+}
+:root[data-motion="still"]::view-transition-old(main-view), :root[data-motion="still"]::view-transition-new(main-view),
+:root[data-motion="still"]::view-transition-group(morph), :root[data-motion="still"]::view-transition-old(morph), :root[data-motion="still"]::view-transition-new(morph) { animation: none !important; }
+:root[data-motion="still"] .rv { opacity: 1; transform: none; }
+/* and the views' own "reduce motion" rules (views.css), so Still matches them too */
+:root[data-motion="still"] :is(.anim .cd-ticks i.now b, .anim .cd-base b, .anim .cd-lbls, .j1-run i),
+:root[data-motion="still"] .cd-ticks i.now::after, :root[data-motion="still"] .anim .cd-ticks i::before { animation: none !important; }
+:root[data-motion="still"] :is(.fx-ring.fx-on svg, .focus-mode) { animation: none; }
+:root[data-motion="still"] :is(.hyper, .hy-ring.on svg, .hy-pulse.on, .hyper.intro .hy-top, .hyper.intro .hy-panel, .hy-bump,
+  .hyper.intro .hy-strip i, .hyper.intro .hy-donut-v, .hyper.intro .hy-hours b, .hyper.intro .hy-pring-v, .hyper.intro .hc-ticks i, .hyper.intro .hc-base b, .hyper.intro .hc-lbls, .hy-timer .ht-digits),
+:root[data-motion="still"] .hy-timer .hy-ring::after, :root[data-motion="still"] .hy-timer .ht-state i::after, :root[data-motion="still"] .hc-ticks i.now::before { animation: none !important; }
+:root[data-motion="still"] :is(.hy-flood, .hy-ghost) { display: none; }
+:root[data-motion="still"] .hy-prog b { transition: none; }
+/* scroll-linked motion doesn't use a duration: it stops outright (the countdown easing under the top bar) */
+:root[data-motion="still"] body.cd-watch .ds-cd-main > .value { animation: none !important; }
+
+/* ---------- the theme change reveal (fx.themeSwap) ----------
+   The page is one picture (the page and morph names come off), the new theme grows over the old one as a circle from
+   the control you used (the clip-path animation runs from fx.js), and nothing cross-fades or eases its colours meanwhile. */
+html.vt-theme #main, html.vt-theme [style*="view-transition-name"] { view-transition-name: none !important; }
+html.vt-theme::view-transition-old(root), html.vt-theme::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+html.vt-theme *, html.vt-theme *::before, html.vt-theme *::after { transition: none !important; }
+
+/* ---------- charts that settle in (page entry; charts.css has bars growing, lines drawing, gauges and rings sweeping) ---------- */
+@keyframes mo-fade { from { opacity: 0; } }
+@keyframes mo-wipe { from { clip-path: inset(-6px 100% -6px -6px); } to { clip-path: inset(-6px -6px -6px -6px); } }
+/* line: the area wash wipes in under the line as it draws, the markers arrive once it has reached them */
+.chart.anim :is(.area, .cv > path[opacity=".1"]) { animation: mo-wipe 1s var(--ease) both; }
+.chart.anim .pt { animation: mo-fade .4s var(--ease) .6s both; }
+/* burn-up: the plan is there first, the gap wipes in with the line, the projection and its label follow */
+.chart.anim .ln.dash { animation: mo-fade .4s var(--ease) both; }
+.chart.anim .gap { animation: mo-wipe 1s var(--ease) .1s both; }
+.chart.anim :is(.proj, .bu-l) { animation: mo-fade .45s var(--ease) .85s both; }
+/* heatmap: the days fade in along the dates (fx.entrance times each cell), the phase bands with them */
+.chart.anim :is(.hm, .hm-mark) { animation: mo-fade .4s var(--ease) both; }
+.chart.anim :is(.hm-band, .hm-band-t) { animation: mo-fade .5s var(--ease) .1s both; }
+/* timetable: the blocks grow in order from their start time, the time so far fills the current one, then "now" */
+.chart.anim :is(.tl-done, .tl-cur, .tl-next) { transform-box: fill-box; transform-origin: left; animation: grow-x .5s var(--ease) both; }
+.chart.anim .tl-prog { transform-box: fill-box; transform-origin: left; animation: grow-x .8s var(--ease) .3s both; }
+.chart.anim .tl-l { animation: mo-fade .4s var(--ease) .2s both; }
+.chart.anim :is(.tl-now, .tl-now-d, .tl-now-t) { animation: mo-fade .4s var(--ease) .6s both; }
+/* small charts inside cards */
+.anim .mini-bars .bar { animation: grow-y .6s var(--ease) .1s both; }
+.anim svg.spark { animation: mo-wipe .9s var(--ease) .1s both; }
+.anim .gauge .g-knob { animation: mo-fade .3s var(--ease) .95s both; }
+/* below the fold: a card's chart and bars wait until the card eases into view (router.js adds .rv, then .rv-in), so
+   they grow while you watch instead of having finished out of sight */
+.anim .rv:not(.rv-in) :is(.chart, .chart *, .meter > i, .hbar > i, .bullet .b-val, .ring .ring-v, .gauge *, .mini-bars .bar, svg.spark, .trend svg, .trend i, .gx, .gx *) { animation-play-state: paused !important; }
+
+/* ---------- overlays: they arrive at full size from just under it, and leave faster than they came ---------- */
+@keyframes mo-pop-in { from { opacity: 0; transform: translateY(6px) scale(.98); } }
+@keyframes mo-pop-out { to { opacity: 0; transform: translateY(4px) scale(.98); } }
+@keyframes mo-fade-out { to { opacity: 0; } }
+.modal:not(.pal-modal), .palette { animation: mo-pop-in .26s var(--ease) both; }
+.scrim.out { animation: mo-fade-out .16s var(--ease-in) both; }
+.scrim.out:not(.pal-scrim) > .modal { animation: mo-pop-out .16s var(--ease-in) both; }
+.pop { transform-origin: top center; animation: mo-pop-in .2s var(--ease) both; }
+.pop.out { animation: mo-pop-out .12s var(--ease-in) both; }
+/* toasts rise in from the bottom and drop away (the ones still showing move over smoothly: components.js) */
+@keyframes mo-toast-in { from { opacity: 0; transform: translateY(16px); } }
+@keyframes mo-toast-out { to { opacity: 0; transform: translateY(10px); } }
+.toast { animation: mo-toast-in .32s var(--ease) both; }
+.toast.out { animation: mo-toast-out .18s var(--ease-in) both; }
+
+/* ---------- cards you can open lift a little under the pointer (desktop only) ----------
+   `translate`, not `transform`: the entrance animations hold `transform`, so a lift through it would never show */
+@media (hover: hover) and (pointer: fine) {
+  a.tile, button.tile, a.card, .paper, .meter-tile { transition: translate .25s var(--ease), transform .2s var(--ease), border-color .2s, background-color .2s; }
+  a.tile:hover, button.tile:hover, a.card:hover, a.paper:hover, button.paper:hover, .meter-tile:hover, .rank-tiles .tile:hover { translate: 0 -2px; }
+  .dsum a.tile:hover, .rank-tiles .tile:hover, .meter-tile:hover, .paper:hover { transform: none; }
+  .paper:hover { translate: 0 -2px; }
+}

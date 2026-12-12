@@ -1,8 +1,12 @@
-/* Settings: theme (light / dark / system), profile, exam mode, plan dates, phase hours, habit targets, run goal,
-   pass / target lines and each paper's checkpoint targets, XP rules and the level curve, timer lengths, life areas,
-   the voice (on / off, which voice, speed, pitch, Full or Short, greeting / briefing / praise / nudges, the mic for
-   Ask Vayu; this device only),
-   and "reset all data" behind a confirm step (a restore point is saved first).
+/* Settings, in five groups under quiet headings (each a chip in the jump bar, data-jump):
+   - Appearance: light / dark / system, the motion level and the colour themes (themepick.js, the same gallery as the
+     picker you can open from anywhere).
+   - You and the app: profile (name, subtitle), exam mode and plan dates, navigation (shortcuts, tab order, dashboard).
+   - Devices: sync between devices, the 10 PM reminder, the voice (on / off, which voice, speed, pitch, Full or Short,
+     greeting / briefing / praise / nudges, the mic for Ask Vayu; this device only).
+   - Plan and game: phase hours, habit targets, run goal, pass / target lines and each paper's checkpoint targets,
+     XP rules and the level curve, timer lengths, life areas.
+   - Your data: where it's stored, backup, and "reset all data" behind a confirm step (a restore point is saved first).
    Every field writes a settings override; clear a box to go back to your plan's value. */
 import { html, raw, esc, fmtDS, fmtDY, plural, clamp, isDate, fmtClock, timeToMin } from '../util.js';
 import * as pwa from '../pwa.js';
@@ -10,7 +14,8 @@ import * as sync from '../sync.js';
 import { go } from '../router.js';
 import { icon } from '../icons.js';
 import { card, chip, status, seg, toast, confirm, form } from '../components.js';
-import { themePref, setTheme, PALETTES, palettePref, setPalette, setPref, isOpen } from '../prefs.js';
+import { setPref, isOpen } from '../prefs.js';
+import { gallery } from '../themepick.js';
 import { renderSoon } from '../router.js';
 import { ROUTES, routeById, navTabs, navBar, buildShell } from '../shell.js';
 import * as store from '../store.js';
@@ -39,14 +44,14 @@ function openArea(id) {
   });
 }
 
-function reminderCard() {
+function reminderCard(cls) {
   const R = pwa.reminder(), p = pwa.permission();
   const perm = p === 'granted' ? 'Notifications are allowed, so the reminder also reaches you when the app is in the background.'
     : p === 'denied' ? 'Notifications are blocked for this site. Allow them in your browser’s site settings for system reminders; the in-app reminder still works.'
       : p === 'unsupported' ? 'This browser can’t show notifications, so the reminder appears inside the app. The calendar event works everywhere.'
         : 'Turning it on asks your browser for permission to notify you.';
   return card({
-    title: '10 PM log reminder', icon: 'bell', sub: 'Once a day, only when today’s plan day isn’t logged yet',
+    cls, title: '10 PM log reminder', icon: 'bell', sub: 'Once a day, only when today’s plan day isn’t logged yet',
     actions: R.on ? chip('On · ' + fmtClock(timeToMin(R.time)), 'ink') : chip('Off'),
     body: html`<div class="remind-row"><button type="button" class="tog" data-act="remind-toggle" aria-pressed="${String(R.on)}">${R.on ? 'Reminder on' : 'Turn the reminder on'}</button>
         <label class="field"><span>Remind me at</span><input id="remind-time" class="in" type="time" value="${R.time}" data-change="remind-time"></label></div>
@@ -117,7 +122,7 @@ function navCard(exam) {
 }
 const saveNav = (k, v, msg) => { setPref(k, v); buildShell(); renderSoon(); if (msg) toast(msg, { ms: 1400 }); };
 
-function syncCard() {
+function syncCard(cls) {
   const on = sync.connected(), S = sync.state, offline = S.kind === 'offline', ask = !on || sync.needsYou();
   const inputs = html`<div class="fields sync-fields">
       <label class="field"><span>GitHub token</span><input id="sync-token" class="in" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${on ? 'Blank keeps the current token' : 'ghp_…'}"></label>
@@ -129,7 +134,7 @@ function syncCard() {
       <li><span>Connect. The first device uploads its data; each next one merges with it.</span></li></ol>`;
   const head = !on ? '' : html`<ul class="list" style="margin-bottom:12px"><li>${icon(S.busy ? 'sync' : offline ? 'cloudOff' : S.error ? 'alert' : 'checkCircle')}<span class="li-main"><b>${S.busy ? 'Syncing…' : offline ? 'Offline · syncs when you’re back' : S.error ? 'Sync needs attention' : 'Synced ' + sync.ago(S.lastAt)}</b><small>${S.error || 'GitHub account @' + sync.account() + ' · encrypted · changes sync within seconds'}</small></span></li></ul>`;
   return card({
-    title: 'Sync between devices', icon: 'sync', sub: 'Through an encrypted file in your GitHub account, so you can log on the phone and the computer',
+    cls, title: 'Sync between devices', icon: 'sync', sub: 'Through an encrypted file in your GitHub account, so you can log on the phone and the computer',
     actions: !on ? chip('Off') : S.busy ? chip('Syncing…') : S.error && !offline ? status('Needs attention', 'warn') : chip('On', 'ink'),
     body: html`${head}${!on ? steps : ''}${ask ? inputs : ''}
       ${on ? html`<div class="row wrap" style="margin-top:${ask ? '10px' : '0'}"><button type="button" class="btn" data-act="sync-now"${raw(S.busy ? ' disabled' : '')}>${icon('sync')}Sync now</button><button type="button" class="btn ghost" data-act="sync-off">Turn sync off on this device</button></div>` : ''}
@@ -140,11 +145,10 @@ function syncCard() {
 export default {
   head() { return { title: 'Settings', sub: raw(esc('Saved on this device as you change them · clear a box to go back to your plan’s value')) }; },
   render(M) {
-    const st = M.st, x = st.xp, theme = themePref(), exam = !!st.examMode;
-    const profile = card({ cls: 'span-6', title: 'Profile and appearance', icon: 'user', body: html`<div class="fields">${field('Your name', 'player', 'text', st.player)}${field('Subtitle', 'subtitle', 'text', st.subtitle)}</div>
-      <div class="field" style="margin-top:14px"><span>Theme</span>${seg('theme', [['light', 'Light'], ['dark', 'Dark'], ['system', 'System']], theme, { ink: true, label: 'Theme' })}<p class="hint">${palettePref() === 'dawn' ? 'With Dawn to night, System follows the clock: dark from 8 PM to 5 AM.' : 'System follows your device’s light or dark setting.'} Saved on this device.</p></div>
-      <div class="field" style="margin-top:14px"><span>Colour theme</span><div class="pal-picks" role="group" aria-label="Colour theme">${PALETTES.map((p) => html`<button type="button" class="pal" data-act="palette" data-id="${p.id}" aria-pressed="${String(palettePref() === p.id)}"><span class="pal-sw" aria-hidden="true">${p.swatch.map((c) => html`<i style="background:${c}"></i>`)}</span><b>${p.name}</b><small>${p.sub}</small></button>`)}</div><p class="hint">Each one has a light and a dark version. Saved on this device.</p></div>` });
-    const examCard = card({ cls: 'span-6', title: 'Exam mode', icon: 'cap', body: html`<button type="button" class="tog" data-act="exam-mode" aria-pressed="${String(exam)}">Exam mode until ${fmtDS(st.examModeEnd || '2027-01-12')}</button><p class="hint">${exam ? 'On: Notes and Habit Tracker move from the top bar into More, so the bar keeps to what serves the exam. Nothing is hidden; every tab stays one tap away.' : 'Off: every tab you chose in Navigation is in the top bar.'}</p>
+    const st = M.st, x = st.xp, exam = !!st.examMode;
+    const look = card({ id: 'look-card', title: 'Theme and motion', icon: 'palette', sub: 'Light or dark, how much moves, and a colour theme', body: gallery({ idp: 'set' }) });
+    const profile = card({ cls: 'span-5', title: 'Profile', icon: 'user', body: html`<div class="fields">${field('Your name', 'player', 'text', st.player)}${field('Subtitle', 'subtitle', 'text', st.subtitle)}</div><p class="hint">Your name is on the avatar and in the profile menu; the voice greets you by your first name.</p>` });
+    const examCard = card({ cls: 'span-7', title: 'Exam mode', icon: 'cap', body: html`<button type="button" class="tog" data-act="exam-mode" aria-pressed="${String(exam)}">Exam mode until ${fmtDS(st.examModeEnd || '2027-01-12')}</button><p class="hint">${exam ? 'On: Notes and Habit Tracker move from the top bar into More, so the bar keeps to what serves the exam. Nothing is hidden; every tab stays one tap away.' : 'Off: every tab you chose in Navigation is in the top bar.'}</p>
       <div class="fields" style="margin-top:12px">${field('R1 deadline · all chapters once', 'syllabusDeadline', 'date', st.syllabusDeadline)}${field('Paper 1 date', 'examDate', 'date', st.examDate)}${field('Paper start time', 'examTime', 'time', st.examTime)}</div>` });
     const plan = card({ title: 'Plan and targets', icon: 'calcheck', body: html`<h3 class="sub-h" style="margin-top:0">Daily study target · hours a day</h3><div class="fields">${st.phases.map((p, i) => field(p.name + ' · ' + fmtDS(p.from) + ' → ' + fmtDS(p.to), 'phases.' + i + '.hrs', 'num', p.hrs, 'min="0" max="24"'))}</div>
       <h3 class="sub-h">Habit targets</h3><div class="fields">${field('Pages a day', 'pages', 'num', st.pages)}${field('Steps a day', 'steps', 'num', st.steps)}${field('Push-ups on day 1', 'pushStart', 'num', st.pushStart)}${field('Add push-ups', 'pushAdd', 'num', st.pushAdd)}${field('…every N days', 'pushEvery', 'num', st.pushEvery)}${field('Push-up maximum', 'pushMax', 'num', st.pushMax)}${field('Minimum hours a day', 'minHours', 'num', st.minHours)}</div>
@@ -154,14 +158,20 @@ export default {
     const xpF = [['hour', 'Per study hour'], ['dayDone', 'Day done'], ['dayPartial', 'Day partial'], ['page', 'Per page read'], ['workout', 'Workout done'], ['steps', 'Steps target hit'], ['pushups', 'Push-up target hit'], ['meals', 'Meals on track'], ['streakPerDay', 'Streak bonus per day (max 10)'], ['chapterDone', 'Chapter done'], ['highBonus', 'HIGH-priority bonus'], ['revision', 'Each revision tick'], ['questions', 'Questions = yes (partly = half)'], ['bossTaken', 'Full paper taken (+1 per mark)'], ['bossDefeated', 'Paper target met'], ['run', 'Run logged'], ['ttBeat', 'Time-trial target beaten']];
     const xpCard = card({ cls: 'span-7', title: 'XP and levels', icon: 'award', sub: 'From your original tracker', body: html`<div class="fields">${xpF.map((a) => field(a[1], 'xp.' + a[0], 'num', x[a[0]]))}${field('Level curve: level L needs this × (L − 1)² XP', 'levelK', 'num', st.levelK)}</div><p class="hint">Ranks: ${M.ranks.map((r) => String(r.name).replace(/^\S+\s/, '') + ' (' + r.level + ')').join(' → ')}</p>` });
     const t = st.timer || {};
-    const timerCard = card({ cls: 'span-5', title: 'Focus timer', icon: 'timer', body: html`<div class="fields">${field('Pomodoro (minutes)', 'timer.pomodoro', 'num', t.pomodoro)}${field('Deep Work (minutes)', 'timer.deep', 'num', t.deep)}${field('Short break (minutes)', 'timer.short', 'num', t.short)}</div>` });
-    const areas = card({ cls: 'span-7', title: 'Life areas', icon: 'analytics', sub: 'Each area is a line on the Analytics life-area chart', actions: html`<button type="button" class="btn sm" data-act="area-add">${icon('plus')}Add</button>`,
+    const timerCard = card({ title: 'Focus timer', icon: 'timer', body: html`<div class="fields">${field('Pomodoro (minutes)', 'timer.pomodoro', 'num', t.pomodoro)}${field('Deep Work (minutes)', 'timer.deep', 'num', t.deep)}${field('Short break (minutes)', 'timer.short', 'num', t.short)}</div>` });
+    const areas = card({ title: 'Life areas', icon: 'analytics', sub: 'Each area is a line on the Analytics life-area chart', actions: html`<button type="button" class="btn sm" data-act="area-add">${icon('plus')}Add</button>`,
       body: html`<ul class="list">${M.areas.map((a) => html`<li><i class="key line" style="--c:${a.color};width:18px"></i><span class="li-main"><b>${a.name}${a.hidden ? ' · hidden' : ''}</b><small>${a.sourceLabel} · target ${a.target}% by ${fmtDS(a.deadline)}</small></span><button type="button" class="icon-btn sm" data-act="area-edit" data-id="${a.id}" aria-label="Edit ${a.name}">${icon('edit')}</button></li>`)}</ul>` });
     const kind = db.kind(), meta = store.S.meta || {};
-    const data = card({ cls: 'span-5', title: 'Your data', icon: 'database', body: html`<p class="muted small">Stored in ${kind === 'indexeddb' ? 'IndexedDB' : kind === 'localstorage' ? 'browser storage' : 'memory only'} on this device. ${meta.migratedFrom || ''}. Set up on ${String(meta.initializedAt || '').slice(0, 10)}.</p>
+    const data = card({ id: 'data-card', title: 'Backup and reset', icon: 'database', body: html`<p class="muted small">Stored in ${kind === 'indexeddb' ? 'IndexedDB' : kind === 'localstorage' ? 'browser storage' : 'memory only'} on this device. ${meta.migratedFrom || ''}. Set up on ${String(meta.initializedAt || '').slice(0, 10)}.</p>
       <div class="row wrap" style="margin-top:12px"><a class="btn sm" href="#/tools">${icon('database')}Backup and restore</a></div>
       <div class="danger-zone"><b>Reset all data</b><p class="small muted">Every log, goal, note, journal entry and setting on this device goes back to the original plan. A restore point is kept so you can undo it from Tools.</p><button type="button" class="btn danger" data-act="reset-all">${icon('trash')}Reset all data</button></div>` });
-    return html`<div class="grid">${profile}${examCard}</div>${navCard(exam)}${syncCard()}${reminderCard()}${voiceCard()}${plan}<div class="grid">${xpCard}${timerCard}</div><div class="grid">${areas}${data}</div>`;
+    // the five groups: a quiet heading each, and a chip each in the jump bar (data-jump takes over from the cards inside)
+    const grp = (id, title, body) => html`<section class="band set-grp" id="sg-${id}" data-jump="${title}" aria-labelledby="sg-${id}-h"><div class="band-h"><h2 id="sg-${id}-h">${title}</h2></div>${body}</section>`;
+    return html`${grp('look', 'Appearance', look)}
+      ${grp('you', 'You and the app', html`<div class="grid">${profile}${examCard}</div>${navCard(exam)}`)}
+      ${grp('devices', 'Devices', html`<div class="grid">${syncCard('span-7')}${reminderCard('span-5')}</div>${voiceCard()}`)}
+      ${grp('plan', 'Plan and game', html`${plan}<div class="grid">${xpCard}<div class="span-5 set-col">${timerCard}${areas}</div></div>`)}
+      ${grp('data', 'Your data', data)}`;
   },
   enter(q) { navOnEnter = !!q.nav; voiceOnEnter = !!q.voice; },
   after() {
@@ -170,7 +180,6 @@ export default {
     const c = to && document.getElementById(to); if (c) setTimeout(() => c.scrollIntoView({ block: 'start' }), 60);
   },
   segs: {
-    theme: (v) => setTheme(v),
     'voice-rate': (v) => { voice.set('voiceRate', +v || 1); voice.say('This is my ' + (+v < 1 ? 'slower' : +v > 1 ? 'faster' : 'normal') + ' speed.', 'greet'); },
     'voice-pitch': (v) => { voice.set('voicePitch', +v || 1); voice.say('This is how I sound ' + (+v < 1 ? 'a little lower' : +v > 1 ? 'a little higher' : 'normally') + '.', 'greet'); },
     'voice-style': (v) => { voice.set('voiceStyle', v === 'short' ? 'short' : 'full'); voice.say(v === 'short' ? 'Short and sweet from now on.' : 'Okay, I’ll tell you everything.', 'greet'); }
@@ -197,7 +206,6 @@ export default {
     'nav-out': (el) => { const t = navTabs().filter((id) => id !== el.dataset.id); if (t.length) saveNav('navTabs', t, routeById(el.dataset.id).title + ' is in More'); },
     'nav-in': (el) => saveNav('navTabs', navTabs().concat(el.dataset.id), routeById(el.dataset.id).title + ' added to the top bar'),
     'nav-reset': () => { setPref('navTabs', null); saveNav('navBar', null, 'Navigation back to the original'); },
-    palette: (el) => { setPalette(el.dataset.id); renderSoon(); toast((PALETTES.find((p) => p.id === el.dataset.id) || {}).name + ' theme', { icon: 'palette', ms: 1400 }); },
     'remind-toggle': async () => {
       if (pwa.reminder().on) { pwa.disableReminder(); toast('Reminder off'); return; }
       const p = await pwa.enableReminder();

@@ -3,11 +3,12 @@
    2. Level and rank with the 9-rank ladder, XP rules (settings.xp) with where your XP came from, 16 badges,
       boss defeats and the quote of the day.
    (This tab used to be the Winter Arc. The 92-day challenge is gone; its saved days stay in your backups.) */
-import { html, raw, esc, fmtN, fmtD, sum } from '../util.js';
+import { html, raw, esc, fmtN, fmtD, sum, clamp01 } from '../util.js';
 import { icon } from '../icons.js';
 import { card, chip, status, ring, meter, empty } from '../components.js';
 import { isOpen } from '../prefs.js';
 import { studyHeatmap, heatLegend } from './insights.js';
+import { rankRoad } from '../charts.js';
 
 const rankName = (r) => String(r ? r.name : '').replace(/^\S+\s/, '');
 const rankEmoji = (r) => String(r ? r.name : '').split(' ')[0];
@@ -20,6 +21,25 @@ function momentum(M) {
       <div class="tile hero"><span class="lbl">${icon('flame')}Study streak</span><span class="value xl"><span data-count="${M.streak}">${M.streak}</span><small> ${M.streak === 1 ? 'day' : 'days'}</small></span><span class="tile-foot">Best ${M.bestStreak} · no-zero streak ${M.noZero.streak} (≥ ${M.noZero.min} h)</span></div>
       <div class="tile"><span class="lbl">${icon('award')}Level</span><span class="row" style="gap:14px;margin-top:6px">${ring(M.lvProg, { size: 64, stroke: 6, text: String(M.level), label: 'Level ' + M.level + ', ' + Math.round(M.lvProg * 100) + '% to the next' })}<span><b style="font-weight:500;font-size:17px">${rankName(M.rank)}</b><br><span class="small muted">${fmtN(M.xp)} XP · ${fmtN(M.lvNext - M.xp)} to level ${M.level + 1}</span></span></span></div>
       <div class="tile"><span class="lbl">${icon('trophy')}Badges</span><span class="value">${M.badgeCount}<small> / ${M.badges.length}</small></span><span class="tile-foot">${nx ? rankName(nx) + ' at level ' + nx.level : 'Top rank reached'}</span></div></div>`;
+}
+
+// ---------- the rank road: the 9 ranks as stations, you part-way to the next one by XP ----------
+// A rank is reached at its level, and level L starts at levelK × (L − 1)² XP, so each station sits at that XP.
+function rankRoadCard(M) {
+  const K = +M.st.levelK > 0 ? +M.st.levelK : 22, xpAt = (L) => K * (L - 1) * (L - 1);
+  const ranks = M.ranks, idx = Math.max(0, ranks.findIndex((r) => r === M.rank)), cur = ranks[idx], nx = ranks[idx + 1] || null;
+  const from = xpAt(cur.level), to = nx ? xpAt(nx.level) : from, frac = nx ? clamp01((M.xp - from) / Math.max(1, to - from)) : 1, left = nx ? Math.max(0, Math.ceil(to - M.xp)) : 0;
+  const stations = ranks.map((r, i) => ({
+    name: rankName(r), level: r.level, xp: xpAt(r.level),
+    tip: [rankName(r) + ' · level ' + r.level, fmtN(xpAt(r.level)) + ' XP', i < idx ? 'Reached' : i === idx ? 'Your rank now' : fmtN(Math.max(0, Math.ceil(xpAt(r.level) - M.xp))) + ' XP to go']
+  }));
+  const say = nx ? fmtN(left) + ' XP to ' + rankName(nx) : 'Top rank reached';
+  return card({
+    cls: 'rr-card', id: 'rank-road', title: 'Rank road', icon: 'flag', sub: 'The 9 ranks from Rookie to CA Inter Legend · solid = the road behind you, dotted = the road ahead',
+    actions: html`<span class="chip ink">${say}</span>`,
+    body: html`${rankRoad({ stations, idx, frac, youLabel: 'You', you: { tip: ['You · ' + fmtN(M.xp) + ' XP', 'Level ' + M.level + ' · ' + rankName(cur), say + (nx ? ' (level ' + nx.level + ')' : '')] }, ariaLabel: 'Rank road: you are ' + rankName(cur) + ' at level ' + M.level + ' with ' + fmtN(M.xp) + ' XP. ' + say + '.', caption: 'The 9 ranks and the XP each needs' })}
+      ${M.xp > 0 ? '' : html`<div class="rr-foot"><span class="muted small">No XP yet. Every study hour, page and chapter moves you down the road.</span><button type="button" class="btn sm" data-act="quicklog">${icon('logbook')}Log today’s hours</button></div>`}`
+  });
 }
 
 // ---------- 2. level, XP, badges, bosses ----------
@@ -62,6 +82,7 @@ export default {
   render(M) {
     return html`${momentum(M)}
       <h2 class="section-h">Levels, XP and badges</h2>
+      ${rankRoadCard(M)}
       <div class="grid">${levelCard(M)}${xpCard(M)}</div>${badgesCard(M)}<div class="grid">${bossCard(M)}${quoteCard(M)}</div>`;
   }
 };
