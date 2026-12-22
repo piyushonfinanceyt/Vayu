@@ -140,15 +140,16 @@ function line(o, W) {
 
 // ---------- timeline: today's blocks on an hour axis, with a live "now" line ----------
 // opts: blocks [{from, end (minutes), label, title, kind}], now (minutes), fmtClock(min), height
+// done [{from, end, c, title, note}]: what you actually did, on a second lane under the plan ("Plan" and "You")
 function timeline(o, W) {
-  const H = o.height || 118, padX = 8, top = 30, bh = 36, blocks = o.blocks || [];
+  const two = !!o.done, did = o.done || [], H = o.height || 118, padX = 8, padL = two ? 44 : padX, top = 30, bh = 36, y2 = top + bh + 14, b2 = 30, bot = two ? y2 + b2 : top + bh, blocks = o.blocks || [];
   if (!blocks.length) return raw('<div class="chart-empty" style="position:static;min-height:' + H + 'px"><p>No timetable for this day.</p></div>');
-  const t0 = Math.floor((Math.min(...blocks.map((b) => b.from)) - 20) / 60) * 60, t1 = Math.ceil((Math.max(...blocks.map((b) => b.end)) + 10) / 60) * 60;
-  const X = (m) => padX + ((m - t0) / (t1 - t0)) * (W - 2 * padX), hid = 'h' + (++hatchSeq), fc = o.fmtClock;
+  const t0 = Math.floor((Math.min(...blocks.concat(did).map((b) => b.from)) - 20) / 60) * 60, t1 = Math.min(1440, Math.ceil((Math.max(...blocks.concat(did).map((b) => b.end)) + 10) / 60) * 60);
+  const X = (m) => padL + ((m - t0) / (t1 - t0)) * (W - padL - padX), hid = 'h' + (++hatchSeq), fc = o.fmtClock;
   let g = '', marks = '', labels = '', hits = '';
   const stepH = W < 520 ? 180 : 120;
   for (let m = t0; m <= t1; m += 60) {
-    if ((m - t0) % stepH === 0) g += '<line x1="' + X(m).toFixed(1) + '" x2="' + X(m).toFixed(1) + '" y1="' + (top - 6) + '" y2="' + (top + bh + 8) + '" class="grid-l"/><text x="' + X(m).toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle" class="tick">' + esc(fc(m).replace(':00', '')) + '</text>';
+    if ((m - t0) % stepH === 0) g += '<line x1="' + X(m).toFixed(1) + '" x2="' + X(m).toFixed(1) + '" y1="' + (top - 6) + '" y2="' + (bot + 8) + '" class="grid-l"/><text x="' + X(m).toFixed(1) + '" y="' + (H - 6) + '" text-anchor="middle" class="tick">' + esc(fc(m).replace(':00', '')) + '</text>';
   }
   blocks.forEach((b, i) => {
     const x = X(b.from) + 1, w = Math.max(3, X(b.end) - X(b.from) - 2), done = o.now >= b.end, cur = o.now >= b.from && o.now < b.end;
@@ -160,12 +161,25 @@ function timeline(o, W) {
     const tip = tt([b.label + ' · ' + fc(b.from) + '–' + fc(b.end), b.title, done ? 'Done' : cur ? 'Now' : 'Coming up']);
     hits += '<rect class="hit" x="' + x.toFixed(1) + '" y="' + (top - 4) + '" width="' + w.toFixed(1) + '" height="' + (bh + 8) + '" tabindex="0" role="img" data-tt="' + tip + '" aria-label="' + tip.replace(/\|/g, ', ') + '"/>';
   });
+  // the second lane: a hairline to stand on, then each session in its paper's colour
+  if (two) {
+    g += '<text x="0" y="' + (top + bh / 2 + 4) + '" class="tl-lane">Plan</text><text x="0" y="' + (y2 + b2 / 2 + 4) + '" class="tl-lane">You</text><rect x="' + padL + '" y="' + y2 + '" width="' + (W - padL - padX).toFixed(1) + '" height="' + b2 + '" rx="8" class="tl-bed"/>';
+    did.forEach((b, i) => {
+      const x = X(b.from) + 0.5, w = Math.max(4, X(b.end) - X(b.from) - 1), tip = tt([b.title, fc(b.from) + '–' + fc(b.end), b.note]);
+      marks += '<rect x="' + x.toFixed(1) + '" y="' + y2 + '" width="' + w.toFixed(1) + '" height="' + b2 + '" rx="' + Math.min(6, w / 2).toFixed(1) + '" class="tl-did" style="fill:' + b.c + ';--i:' + i + '"/>';
+      hits += '<rect class="hit" x="' + x.toFixed(1) + '" y="' + (y2 - 4) + '" width="' + w.toFixed(1) + '" height="' + (b2 + 8) + '" tabindex="0" role="img" data-tt="' + tip + '" aria-label="' + tip.replace(/\|/g, ', ') + '"/>';
+    });
+    if (!did.length) {   // the hint sits on the wider side of the now line
+      const L = padL, R = W - padX, nx = o.now >= t0 && o.now <= t1 ? X(o.now) : L, left = nx - L > R - nx, room = left ? nx - L : R - nx, mid = left ? (L + nx) / 2 : (nx + R) / 2;
+      labels += '<text x="' + mid.toFixed(1) + '" y="' + (y2 + b2 / 2 + 4) + '" text-anchor="middle" class="tl-l">' + (room < 380 ? 'No focus sessions yet' : 'No focus sessions yet. Each one you run shows here in its paper’s colour.') + '</text>';
+    }
+  }
   let now = '';
   if (o.now >= t0 && o.now <= t1) {
     const nx = X(o.now), anchor = nx > W - 60 ? 'end' : nx < 60 ? 'start' : 'middle';
-    now = '<line x1="' + nx.toFixed(1) + '" x2="' + nx.toFixed(1) + '" y1="' + (top - 4) + '" y2="' + (top + bh + 8) + '" class="tl-now"/><circle cx="' + nx.toFixed(1) + '" cy="' + (top + bh + 8) + '" r="3.5" class="tl-now-d"/><text x="' + nx.toFixed(1) + '" y="' + (top + bh + 24) + '" text-anchor="' + anchor + '" class="tl-now-t">now ' + esc(fc(o.now)) + '</text>';
+    now = '<g class="tl-needle"><line x1="' + nx.toFixed(1) + '" x2="' + nx.toFixed(1) + '" y1="' + (top - 4) + '" y2="' + (bot + 8) + '" class="tl-now"/><circle cx="' + nx.toFixed(1) + '" cy="' + (bot + 8) + '" r="3.5" class="tl-now-d"/><text x="' + nx.toFixed(1) + '" y="' + (bot + 24) + '" text-anchor="' + anchor + '" class="tl-now-t">now ' + esc(fc(o.now)) + '</text></g>';
   }
-  const table = srTable('Today’s timetable', ['Block', 'Time', 'What'], blocks.map((b) => [b.label, fc(b.from) + '–' + fc(b.end), b.title]));
+  const table = srTable('Today’s timetable', ['Block', 'Time', 'What'], blocks.map((b) => [b.label, fc(b.from) + '–' + fc(b.end), b.title]).concat(did.map((b) => ['You', fc(b.from) + '–' + fc(b.end), b.title + ', ' + b.note])));
   return raw('<svg class="cv" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="group" aria-label="' + esc(o.ariaLabel || 'Today’s timetable') + '">' + hatchDef(hid) + g + marks + labels + now + hits + '</svg>' + table);
 }
 
@@ -245,19 +259,6 @@ function burnup(o, W) {
 
 const TYPES = { bars, line, timeline, heatmap, burnup };
 
-// mini week bars (no text): hatched planned behind solid logged, today in ink
-export function miniBars(values, targets, today, o = {}) {
-  const w = o.w || 150, h = o.h || 46, n = values.length, band = w / n, bw = Math.min(14, band * 0.6), mx = Math.max(1, ...values.map((v) => +v || 0), ...targets.map((v) => +v || 0));
-  const hid = 'h' + (++hatchSeq);
-  let s = '';
-  for (let i = 0; i < n; i++) {
-    const x = band * i + (band - bw) / 2, t = +targets[i] || 0, v = +values[i] || 0;
-    if (t) s += '<path d="' + roundTop(x, h - (t / mx) * (h - 2), bw, (t / mx) * (h - 2), 3) + '" fill="url(#' + hid + ')"/>';
-    if (v) s += '<path d="' + roundTop(x, h - (v / mx) * (h - 2), bw, (v / mx) * (h - 2), 3) + '" class="bar ' + (i === today ? 'on' : '') + '"/>';
-  }
-  return raw('<svg class="mini-bars" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true">' + hatchDef(hid) + s + '</svg>');
-}
-
 // ---------- inline marks ----------
 // bullet: marks bar vs below-pass band vs checkpoint target tick (0-100 scale)
 export function bullet(value, o = {}) {
@@ -314,7 +315,7 @@ function showTip(el) {
 }
 function hideTip() { if (tipEl) tipEl.hidden = true; $$('.hit.on').forEach((x) => x.classList.remove('on')); pinned = null; }
 document.addEventListener('pointerover', (e) => { const h = e.target.closest && e.target.closest('[data-tt]'); if (h && e.pointerType === 'mouse') showTip(h); else if (!pinned && e.pointerType === 'mouse' && tipEl && !tipEl.hidden) hideTip(); });
-document.addEventListener('pointerdown', (e) => { const h = e.target.closest && e.target.closest('[data-tt]'); if (h && e.pointerType !== 'mouse') { if (pinned === h) hideTip(); else { showTip(h); pinned = h; } } else if (!h) hideTip(); });
+document.addEventListener('pointerdown', (e) => { const h = e.target.closest && e.target.closest('[data-tt]'); if (h && e.pointerType !== 'mouse' && !h.closest('a, button')) { if (pinned === h) hideTip(); else { showTip(h); pinned = h; } } else if (!h) hideTip(); });
 document.addEventListener('focusin', (e) => { const h = e.target.closest && e.target.closest('[data-tt]'); if (h) showTip(h); else if (tipEl && !tipEl.hidden) hideTip(); });
 document.addEventListener('keydown', (e) => {
   const h = document.activeElement && document.activeElement.closest && document.activeElement.closest('[data-tt]');

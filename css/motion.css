@@ -50,12 +50,11 @@ html.vt-theme *, html.vt-theme *::before, html.vt-theme *::after { transition: n
 .chart.anim .tl-l { animation: mo-fade .4s var(--ease) .2s both; }
 .chart.anim :is(.tl-now, .tl-now-d, .tl-now-t) { animation: mo-fade .4s var(--ease) .6s both; }
 /* small charts inside cards */
-.anim .mini-bars .bar { animation: grow-y .6s var(--ease) .1s both; }
 .anim svg.spark { animation: mo-wipe .9s var(--ease) .1s both; }
 .anim .gauge .g-knob { animation: mo-fade .3s var(--ease) .95s both; }
 /* below the fold: a card's chart and bars wait until the card eases into view (router.js adds .rv, then .rv-in), so
    they grow while you watch instead of having finished out of sight */
-.anim .rv:not(.rv-in) :is(.chart, .chart *, .meter > i, .hbar > i, .bullet .b-val, .ring .ring-v, .gauge *, .mini-bars .bar, svg.spark, .trend svg, .trend i, .gx, .gx *) { animation-play-state: paused !important; }
+.anim .rv:not(.rv-in) :is(.chart, .chart *, .meter > i, .hbar > i, .bullet .b-val, .ring .ring-v, .gauge *, svg.spark, .trend svg, .trend i, .gx, .gx *) { animation-play-state: paused !important; }
 
 /* ---------- overlays: they arrive at full size from just under it, and leave faster than they came ---------- */
 @keyframes mo-pop-in { from { opacity: 0; transform: translateY(6px) scale(.98); } }

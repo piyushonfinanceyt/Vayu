@@ -2,7 +2,9 @@
 
 /* ---------- grid ---------- */
 .grid { display: grid; gap: 14px; grid-template-columns: repeat(12, minmax(0, 1fr)); }
-.grid + .grid, .grid + .card, .card + .grid, .card + .card, .tiles + .grid, .grid + .tiles, .tiles + .card { margin-top: 14px; }
+:is(.grid, .card, .tiles, .papers) + :is(.grid, .card, .tiles, .papers) { margin-top: 14px; }
+/* inside a grid the gap does the spacing */
+.grid > :is(.grid, .card, .tiles, .papers) + :is(.grid, .card, .tiles, .papers) { margin-top: 0; }
 .grid.top { align-items: start; }
 .span-3 { grid-column: span 3; } .span-4 { grid-column: span 4; } .span-5 { grid-column: span 5; } .span-6 { grid-column: span 6; }
 .span-7 { grid-column: span 7; } .span-8 { grid-column: span 8; } .span-9 { grid-column: span 9; } .span-12 { grid-column: span 12; }

@@ -1,26 +1,30 @@
 /* Dashboard, the Today cockpit. It answers "what do I do right now?"
-   On top, four key numbers: the countdown (hero), R1 chapters against the plan, the pass outlook, this week.
+   On top, four key numbers: the countdown (hero), R1 chapters against the plan (a column per paper), the pass outlook
+   (each paper's likely score and its range, against 40 and 60), this week (a bar per day). Small graphics: graphics.js.
    The countdown: days to the next paper (Paper 1, then each paper in turn) in large light figures that roll, a clock
    beside them rolling on the second, a ruler with one hairline a day to the last paper (past days stand as tall as
    the share of their hours target met), and the plan's hours against your 7-day pace.
    The first time the dashboard opens on a new day, the days count down from yesterday's number to today's (day turn).
    The final month (from the 1st of the month before Paper 1, so 1 Dec): a red rule tops the countdown, and the Final
-   month card comes first: today's revision, the next full paper, and the six exam days.
+   month card comes first: the road to the papers (December's full papers at the height of their marks, then the six
+   papers, each ringed by its R3), today's revision and the next full paper.
    Then three bands, each a jump-bar section:
-   Now: What now? and Next up, beside today's timetable with a live "now" line.
+   Now: What now? and Next up, beside today's timetable: the plan and, under it, the focus sessions you ran, with a live
+   "now" line.
    Today: today's study (the day's goal and its to-do list, block by block), the four target meters, the 10 PM log,
    today's run.
    Progress: Can I finish?, the next milestones, level, streak and badges (and Piyush on Finance from 13 Jan).
    Customise hides cards and changes their order within a band (dashlayout.js, saved on this device).
    On a phone the day comes first: the countdown, then What now? and Today's study straight under it, then the other
    three numbers, Final month and the bands without those two. */
-import { html, raw, esc, fmt1, fmtN, fmtD, fmtDS, fmtDL, fmtLong, plural, mmss, pct, diff, addDays, mondayOf, nowMin, fmtClock, now, parse, typeName, clamp01, todayStr, sortBy, reducedMotion } from '../util.js';
+import { html, raw, esc, fmt1, fmtN, fmtD, fmtDS, fmtDL, fmtLong, plural, mmss, pct, diff, addDays, mondayOf, DOW, nowMin, fmtClock, now, parse, typeName, clamp01, todayStr, sortBy, sum, reducedMotion } from '../util.js';
 import { pref, setPref } from '../prefs.js';
 import * as board from '../board.js';
 import { EXAM, nextPaper } from '../drill.js';
 import { icon } from '../icons.js';
 import { card, chip, status, ring, meter, empty, linkBtn, toast } from '../components.js';
-import { spot, miniBars } from '../charts.js';
+import { spot, bullet } from '../charts.js';
+import { columns, rangePlot, examRoad, runCurve, dayDots, medals } from '../graphics.js';
 import { recSeg, numField, hoursStepper, bind, dayStatusChip } from './parts.js';
 import * as store from '../store.js';
 import * as pwa from '../pwa.js';
@@ -220,16 +224,18 @@ function summary(M, split) {
   const K = M.kpi, sylExp = M.EXP.syllabus(M.t) / 100, gap = K.syllabus.pct - sylExp, behind = Math.max(1, Math.round(-gap * K.syllabus.total));
   const tone = gap >= 0 ? 'good' : gap >= -0.08 ? 'warn' : 'bad';
   const r1 = html`<a class="tile" href="#/subjects"><span class="lbl">${icon('book')}R1 chapters</span><span class="value"><span data-count="${K.syllabus.done}">${K.syllabus.done}</span><small> / ${K.syllabus.total}</small></span>
-    ${meter(K.syllabus.pct, { thin: true, target: sylExp, targetLabel: 'expected by today', label: 'Chapters done against the plan' })}
+    <span class="ds-g">${columns(M.worlds.map((w) => ({ v: w.pct, c: w.c, l: w.code, tip: [w.code + ' ' + w.short, w.done + ' of ' + w.chapters + ' chapters', w.overdue ? w.overdue + ' overdue' : ''] })), { line: sylExp < 0.995 ? sylExp : null })}</span>
     <span class="tile-foot"><span class="tone ${tone}">${icon(gap >= 0 ? 'check' : 'alert')}${gap >= 0 ? 'On pace' : behind + ' behind plan'}</span></span></a>`;
   const O = M.outlook, known = O.papers.filter((p) => p.seen), at40 = known.filter((p) => p.likely >= 40).length, w = O.weakest;
   const pass = html`<a class="tile" href="#/mocks"><span class="lbl">${icon('gauge')}Will I pass?</span>
     ${known.length ? html`<span class="value"><span data-count="${at40}">${at40}</span><small> / ${O.papers.length} at 40+</small></span>` : html`<span class="value">–</span>`}
+    <span class="ds-g">${rangePlot(O.papers)}</span>
     <span class="tile-foot">${w ? html`<span class="tone ${w.low < 40 ? 'warn' : ''}">${icon(w.low < 40 ? 'alert' : 'info')}Weakest: ${w.code} · likely ${w.likely}</span>` : known.length ? html`<span class="tone good">${icon('check')}No paper below 40</span>` : html`<span>Enter mock marks to see it</span>`}</span></a>`;
   const ws = mondayOf(M.t), wd = []; for (let i = 0; i < 7; i++) wd.push(addDays(ws, i));
   const vals = wd.map((x) => (x <= M.t ? M.hoursOn(x) : null)), tgts = wd.map((x) => (M.dayByDate[x] ? M.dayByDate[x].target : 0));
+  const top = Math.max(1, ...vals.map((v) => +v || 0), ...tgts), bars = wd.map((x, i) => ({ v: (vals[i] || 0) / top, g: tgts[i] / top, c: vals[i] >= tgts[i] ? 'var(--ink)' : 'var(--ink-4)', l: DOW[(i + 1) % 7].charAt(0), on: x === M.t, tip: [fmtD(x), x <= M.t ? fmt1(vals[i]) + ' of ' + fmt1(tgts[i]) + ' h' : fmt1(tgts[i]) + ' h planned'] }));
   const week = html`<a class="tile" href="#/analytics"><span class="lbl">${icon('clock')}This week</span><span class="value"><span data-count="${Math.round(K.week.hrs * 10) / 10}" data-dec="1">${fmt1(K.week.hrs)}</span><small> / ${fmt1(K.week.target)} h</small></span>
-    <span class="wk-bars ds-bars">${miniBars(vals, tgts, diff(ws, M.t), { w: 132, h: 28 })}</span>
+    <span class="ds-g">${columns(bars)}</span>
     <span class="tile-foot"><span>${K.week.delta >= 0 ? '+' : '−'}${fmt1(Math.abs(K.week.delta))} h vs last week</span></span></a>`;
   // split: the countdown on its own, and the other three numbers for further down (a phone's order)
   if (split) return [html`<div class="dsum dsum-cd">${cd}</div>`, html`<div class="dsum">${r1}${pass}${week}</div>`];
@@ -260,12 +266,18 @@ function timetableCard(M, B) {
   const d = M.todayDay;
   if (!d) return card({ cls: 'span-8 tt-card', title: 'Today’s timetable', icon: 'clock', body: empty(M.t < M.FIRST ? 'The plan starts on ' + fmtDL(M.FIRST) + '.' : 'The plan is complete. Every block is behind you.', '', 'calendar') });
   const agenda = html`<ol class="agenda">${B.blocks.map((b) => { const st = B.n >= b.end ? 'done' : B.n >= b.from ? 'cur' : ''; return html`<li class="${st}"><span class="ag-t num">${fmtClock(b.from)}</span><span class="ag-dot" aria-hidden="true"></span><span class="li-main"><b>${b.label}</b><small>${b.title}</small></span>${st === 'cur' ? chip('Now', 'ink') : ''}</li>`; })}</ol>`;
+  // what you actually did: today's focus sessions, in their paper's colour, under the plan
+  const mins = (iso) => { const x = new Date(iso); return x.getHours() * 60 + x.getMinutes(); };
+  const done = sortBy(store.list('sessions').filter((x) => x.date === M.t && x.startedAt && (+x.credited || +x.minutes)), (x) => x.startedAt).map((x) => {
+    const w = M.WMAP[x.subject], from = mins(x.startedAt), m = +x.credited || +x.minutes, end = Math.min(1440, Math.max(from + m, x.endedAt ? mins(x.endedAt) : 0));
+    return { from, end, c: w ? w.c : 'var(--ink)', m, title: w ? w.code + ' ' + w.short : 'Focus session', note: m + ' min of focus' };
+  });
   return card({
     cls: 'span-8 tt-card', title: 'Today’s timetable', icon: 'clock', morph: 'day-' + M.t,
     sub: typeName(d.type) + ' day · ' + (d.ramp ? d.ramp.name + ' · ' + fmt1(d.target) + ' h target' : fmt1(d.target) + ' h target'),
     actions: html`<a class="btn sm ghost" href="#/study-plan">Mission briefing${icon('arrowR')}</a>`,
-    body: html`<div class="tt-wide">${spot('timetable', 'timeline', { blocks: B.blocks, now: B.n, fmtClock, height: 112, ariaLabel: 'Today’s timetable with the current time' })}</div>${agenda}
-      <div class="tt-now">${B.cur ? html`<span><span class="lbl">Now</span><b>${B.cur.label}</b> · ${B.cur.title} <span class="muted">until ${fmtClock(B.cur.end)}</span></span>` : html`<span><span class="lbl">Now</span><b>${B.next ? 'Free until ' + fmtClock(B.next.from) : 'Day done'}</b></span>`}${B.next ? html`<span><span class="lbl">Next</span><b>${B.next.label}</b> at ${fmtClock(B.next.from)}</span>` : ''}</div>`
+    body: html`<div class="tt-wide">${spot('timetable', 'timeline', { blocks: B.blocks, done, now: B.n, fmtClock, height: 156, ariaLabel: 'Today’s timetable, the focus sessions you ran, and the current time' })}</div>${agenda}
+      <div class="tt-now">${B.cur ? html`<span><span class="lbl">Now</span><b>${B.cur.label}</b> · ${B.cur.title} <span class="muted">until ${fmtClock(B.cur.end)}</span></span>` : html`<span><span class="lbl">Now</span><b>${B.next ? 'Free until ' + fmtClock(B.next.from) : 'Day done'}</b></span>`}${B.next ? html`<span><span class="lbl">Next</span><b>${B.next.label}</b> at ${fmtClock(B.next.from)}</span>` : ''}${done.length ? html`<span><span class="lbl">Focus so far</span><b>${fmt1(sum(done, (x) => x.m) / 60)} h</b> in ${plural(done.length, 'session')}</span>` : ''}</div>`
   });
 }
 
@@ -278,11 +290,21 @@ function targetMeters(M) {
     ['Steps', r.steps, +M.st.steps, '', 'steps', (v) => fmtN(v)],
     ['Push-ups', r.pushups, d ? d.pushT : M.pushToday, '', 'strength', (v) => fmtN(v)]
   ];
+  // the last 7 days against each day's target, today last
+  const days = []; for (let i = 6; i >= 0; i--) days.push(addDays(M.t, -i));
+  const past = {
+    Study: (x) => [M.hoursOn(x), M.dayByDate[x] ? M.dayByDate[x].target : 0], Pages: (x) => [store.dayRec(x).pages, M.dayByDate[x] ? M.dayByDate[x].pagesT : +M.st.pages],
+    Steps: (x) => [store.dayRec(x).steps, +M.st.steps], 'Push-ups': (x) => [store.dayRec(x).pushups, M.dayByDate[x] ? M.dayByDate[x].pushT : M.pushToday]
+  };
+  const week = (label, f, u) => {
+    const vt = days.map(past[label]), top = Math.max(1e-6, ...vt.map((x) => Math.max(+x[0] || 0, +x[1] || 0)));
+    return columns(vt.map(([a, b], i) => ({ v: (+a || 0) / top, g: (+b || 0) / top, c: (+a || 0) >= b && b ? 'var(--good-mark)' : 'var(--ink-4)', l: DOW[parse(days[i]).getDay()].charAt(0), on: i === 6, tip: [i === 6 ? 'Today' : fmtD(days[i]), f(+a || 0) + ' of ' + f(+b || 0) + (u ? ' ' + u : '')] })), { cls: 'mt-week' });
+  };
   return items.map(([label, v, t, u, ic, f]) => {
     const p = t ? (+v || 0) / t : 0, hit = v != null && p >= 1;
     return html`<button type="button" class="tile meter-tile" data-act="quicklog" aria-label="${label}: ${v == null ? 'not logged' : f(v) + u} of ${f(t)}${u}. Open the quick log">
       <span class="lbl">${icon(ic)}${label}</span>
-      <span class="mt-ring">${ring(p, { size: 64, stroke: 6, text: v == null ? '–' : Math.round(p * 100) + '%', color: hit ? 'var(--good-mark)' : 'var(--ink)' })}</span>
+      <span class="mt-g"><span class="mt-ring">${ring(p, { size: 64, stroke: 6, text: v == null ? '–' : Math.round(p * 100) + '%', color: hit ? 'var(--good-mark)' : 'var(--ink)' })}</span>${week(label, f, u)}</span>
       <span class="mt-val"><b>${v == null ? '–' : f(v)}</b> / ${f(t)}${u ? ' ' + u : ''}</span>
       ${hit ? html`<span class="chip good">${icon('check')}Target hit</span>` : html`<span class="chip">${v == null ? 'Not logged' : f(Math.max(0, t - (+v || 0))) + (u ? ' ' + u : '') + ' to go'}</span>`}
     </button>`;
@@ -421,6 +443,8 @@ function runCard(M) {
   const today = r.date === t, in5 = r.date >= R.R.start && r.date <= R.R.last;
   const ni = (f, label, step, max) => html`<label class="field"><span>${label}</span><input class="in sm" id="${'dr-' + f}" type="number" inputmode="decimal" min="0" ${raw(max ? 'max="' + max + '"' : '')} step="${step}" ${bind('runs', r.date, f, 'num')} value="${r[f] == null ? '' : r[f]}"></label>`;
   const daysTo = diff(t, R.R.race);
+  // the last runs of 2 km or more without walk breaks, each as the 5 km time it predicts
+  const curve = runCurve(sortBy(M.runs.filter((x) => x.total != null && x.km >= 2 && x.walked !== 'Yes'), (x) => x.date).slice(-10).map((x) => ({ date: x.date, sec: R.pred5Of(x), tip: [fmtD(x.date), fmt1(x.km) + ' km in ' + mmss(x.total), 'Predicts ' + mmss(R.pred5Of(x)) + ' for 5 km'] })), R.R.sec);
   return card({
     cls: 'span-3 run-card', title: today ? 'Today’s run' : 'Next run', icon: 'activity',
     sub: (today ? 'Today' : fmtD(r.date)) + ' · ' + r.session,
@@ -428,7 +452,7 @@ function runCard(M) {
     body: html`<p class="small" style="margin-bottom:12px">${r.workout}</p>
       ${today ? html`<div class="run-in">${ni('km', 'km', '0.01')}${ni('min', 'min', '1')}${ni('sec', 'sec', '1', 59)}</div>
         <div class="row wrap" style="margin-top:10px"><button type="button" class="tog" ${bind('runs', r.date, 'walked', 'sel')} data-v="Yes" aria-pressed="${String(r.walked === 'Yes')}">Walk breaks</button>${r.total != null ? html`<span class="chip good">${icon('check')}${mmss(r.total)} · ${mmss(r.pace)} /km</span>` : ''}</div>` : ''}
-      <div class="run-goal"><div class="between small"><span class="muted">5 km in 30:00</span><b>${pct(R.progress)}</b></div>${meter(R.progress, { thin: true, label: 'Progress to 5 km in 30:00' })}<p class="small muted" style="margin-top:6px">${daysTo > 0 ? 'Race on ' + fmtD(R.R.race) + ' · ' + plural(daysTo, 'day') : daysTo === 0 ? 'Race day · 8 AM' : R.achieved ? 'Goal reached' : 'Backup race ' + fmtD(R.R.last)}</p></div>`
+      <div class="run-goal"><div class="between small"><span class="muted">5 km in 30:00${curve ? ' · predicted from each run' : ''}</span><b>${pct(R.progress)}</b></div>${curve || meter(R.progress, { thin: true, label: 'Progress to 5 km in 30:00' })}${daysTo < 0 && t > R.R.last && !R.achieved ? '' : html`<p class="small muted" style="margin-top:6px">${daysTo > 0 ? 'Race on ' + fmtD(R.R.race) + ' · ' + plural(daysTo, 'day') : daysTo === 0 ? 'Race day · 8 AM' : R.achieved ? 'Goal reached' : 'Backup race ' + fmtD(R.R.last)}</p>`}</div>`
   });
 }
 
@@ -436,49 +460,51 @@ function runCard(M) {
 function rankTiles(M) {
   const K = M.kpi, rankName = String(M.rank ? M.rank.name : '').replace(/^\S+\s/, ''), nextName = M.nextRank ? String(M.nextRank.name).replace(/^\S+\s/, '') : '';
   const nb = M.badges.length, left = nb - M.badgeCount;
+  const last14 = M.days.filter((d) => d.date <= M.t).slice(-14).map((d) => { const h = M.hoursOn(d.date); return { s: d.hit ? 'met' : d.date === M.t ? 'now' : h > 0 ? 'part' : d.target ? 'miss' : 'off', tip: [d.date === M.t ? 'Today' : fmtD(d.date), fmt1(h) + ' of ' + fmt1(d.target) + ' h', d.hit ? 'Counts for the streak' : ''] }; });
   return html`<div class="tiles rank-tiles">
     <a class="tile hero" href="#/level"><span class="lbl">${icon('award')}Level and rank</span><span class="value">Level ${M.level}<small> · ${rankName}</small></span>
       ${meter(M.lvProg, { label: 'XP to the next level' })}
       <span class="tile-foot"><span>${fmtN(M.xp)} XP · ${fmtN(M.lvNext - M.xp)} to level ${M.level + 1}</span>${nextName ? html`<span>· ${nextName} at level ${M.nextRank.level}</span>` : ''}</span></a>
     <a class="tile" href="#/level"><span class="lbl">${icon('flame')}Study streak</span><span class="value"><span data-count="${K.streak.cur}">${K.streak.cur}</span><small> ${K.streak.cur === 1 ? 'day' : 'days'}</small></span>
-      ${meter(K.streak.pct, { label: 'Streak towards the next milestone' })}
+      ${dayDots(last14)}
       <span class="tile-foot"><span>Best ${K.streak.best} · next milestone ${K.streak.next} days</span></span></a>
     <a class="tile" href="#/level"><span class="lbl">${icon('trophy')}Badges</span><span class="value"><span data-count="${M.badgeCount}">${M.badgeCount}</span><small> / ${nb}</small></span>
-      ${meter(M.badgeCount / Math.max(1, nb), { label: 'Badges unlocked' })}
+      ${medals(M.badges)}
       <span class="tile-foot"><span>${left ? plural(left, 'badge') + ' still to unlock' : 'Every badge unlocked'}</span></span></a>
   </div>`;
 }
 function milestonesCard(M) {
   const up = M.milestones.filter((m) => !m.hidden && m.date >= M.t).slice(0, 5);
   return card({
-    cls: 'span-6', title: 'Coming up', icon: 'flag', actions: linkBtn('#/calendar', 'Calendar'),
+    cls: 'span-6 coming-card', title: 'Coming up', icon: 'flag', actions: linkBtn('#/calendar', 'Calendar'),
     body: up.length ? html`<ol class="timeline">${up.map((m) => html`<li class="${m.status}"><span class="tl-date">${m.date === M.t ? 'Today' : fmtDS(m.date)}<br><small>${diff(M.t, m.date) > 0 ? 'in ' + diff(M.t, m.date) + ' d' : ''}</small></span><span class="tl-body"><b>${m.title}</b><small>${m.desc}</small></span></li>`)}</ol>` : empty('No milestones ahead.', '', 'flag')
   });
 }
-// ---------- Final month: today's revision, the next full paper, and the six exam days ----------
+// ---------- Final month: the road to the six papers, today's revision and the full papers ----------
 function finalCard(M) {
   const t = M.t, st = M.st, Q = M.revq, W = (k) => M.WMAP[k] || {}, d1 = diff(t, st.examDate);
-  const rows = Q.today.slice(0, 3).map((x) => html`<li><span class="chip line">${x.round}</span><span class="li-main"><b>#${x.c.id} ${x.c.name}</b><small>${W(x.c.subject).code} ${W(x.c.subject).short}${x.late > 0 ? ' · ' + plural(x.late, 'day') + ' late' : ''}</small></span><button type="button" class="icon-btn sm" data-act="rev-focus" data-id="${x.c.id}" aria-label="Deep focus on ${x.round} of ${x.c.name}" title="Deep focus">${icon('play')}</button></li>`);
-  const rev = html`<div class="fm-col"><span class="lbl">${icon('revision')}Revise today</span>
-    <p class="fm-big"><b data-count="${Q.today.length}">${Q.today.length}</b><small> ${Q.today.length === 1 ? 'chapter' : 'chapters'} due${Q.waiting ? ' · ' + Q.waiting + ' more wait for tomorrow' : ''}</small></p>
-    ${rows.length ? html`<ul class="fm-list">${rows}</ul>` : html`<p class="small muted">${Q.upcoming.length ? 'Nothing due today. Next on ' + fmtDS(Q.upcoming[0].due) + '.' : 'Nothing due.'}</p>`}
-    <a class="btn sm" href="#/revision">Open Revision${icon('arrowR')}</a></div>`;
-  const nx = sortBy(M.mocks.filter((x) => x.date >= t && x.status !== 'skipped' && x.score == null), (x) => x.date)[0];
-  const lm = sortBy(M.mocks.filter((x) => x.score != null), (x) => x.takenAt || x.date).pop();
-  const mock = html`<div class="fm-col" ${raw(nx ? 'data-morph="mock-' + nx.id + '"' : '')}><span class="lbl">${icon('mocks')}Next full paper</span>
-    ${nx ? html`<p class="fm-big"><b>${W(nx.subject).code} ${W(nx.subject).short}</b><small> ${nx.date === t ? 'today' : fmtD(nx.date) + ' · in ' + plural(diff(t, nx.date), 'day')}</small></p>
-      <p class="small muted">${nx.bossName} · target ${Math.round(nx.target * 100)} · pass ${Math.round(st.passLine * 100)}</p>` : html`<p class="small muted">No full papers left before the exams.</p>`}
-    ${lm ? html`<p class="small fm-last">Last: ${W(lm.subject).code} ${W(lm.subject).short} · <b>${Math.round(lm.score * 100)}</b>${lm.score < st.passLine ? html` <span class="tone bad">${icon('alert')}below pass</span>` : ''}</p>` : ''}
-    <a class="btn sm" href="${nx ? '#/mocks?id=' + nx.id : '#/mocks'}">${nx && nx.date <= t ? 'Enter marks' : 'Mock Tests'}${icon('arrowR')}</a></div>`;
-  const ex = M.worlds.map((w) => ({ w, date: EXAM[w.key] })).filter((x) => x.date).sort((a, b) => (a.date < b.date ? -1 : 1));
-  const exams = html`<div class="fm-col"><span class="lbl">${icon('cap')}The six papers · R3 done</span><ol class="fm-exams">${ex.map(({ w, date }) => {
-    const n = diff(t, date), r3 = w.chapters ? w.rev2 / w.chapters : 0;
-    return html`<li class="${n < 0 ? 'past' : n === 0 ? 'now' : ''}"><a class="fm-x" href="#/subjects?world=${w.key}" data-morph="paper-${w.key}"><span class="fm-x-d num">${n < 0 ? icon('check') : n === 0 ? 'Today' : n + ' d'}</span><span class="li-main"><b>${w.code} ${w.short}</b><small>${fmtD(date)} · ${Math.round(r3 * 100)}%</small></span>${meter(r3, { thin: true, label: w.code + ' ' + w.short + ': R3 done on ' + Math.round(r3 * 100) + '% of chapters' })}</a></li>`;
-  })}</ol></div>`;
+  const pass = st.passLine, ff = finalFrom(st), papers = M.mocks.map((m) => ({ id: m.id, date: m.date, w: W(m.subject), score: m.score, target: m.target, skipped: m.status === 'skipped' }));
+  const likely = {}; M.outlook.papers.forEach((p) => { if (p.seen) likely[p.key] = p.likely; });
+  const stations = M.worlds.map((w) => ({ w, date: EXAM[w.key], r3: w.chapters ? w.rev2 / w.chapters : 0, likely: likely[w.key] == null ? null : likely[w.key], href: '#/subjects?world=' + w.key })).filter((x) => x.date).sort((a, b) => (a.date < b.date ? -1 : 1));
+  const road = examRoad({ t, from: ff, exam: st.examDate, papers, pass, stations, phases: M.phases.filter((p) => p.to >= ff && p.from < st.examDate).map((p) => ({ name: String(p.name).replace(/^.*? · /, ''), from: p.from, to: p.to })) });
+  const head = (ic, lbl, big, sub, btn) => html`<div class="fm-h"><span class="grow"><span class="lbl">${icon(ic)}${lbl}</span><p class="fm-big">${big}<small>${sub}</small></p></span>${btn}</div>`;
+  const rows = Q.today.slice(0, 3).map((x) => html`<li><i class="dot" style="--c:${W(x.c.subject).c}"></i><span class="li-main"><b>#${x.c.id} ${x.c.name}</b><small>${x.round} · ${W(x.c.subject).code} ${W(x.c.subject).short}${x.late > 0 ? ' · ' + plural(x.late, 'day') + ' late' : ''}</small></span><button type="button" class="icon-btn sm" data-act="rev-focus" data-id="${x.c.id}" aria-label="Deep focus on ${x.round} of ${x.c.name}" title="Deep focus">${icon('play')}</button></li>`);
+  const rev = html`<div class="fm-col">${head('revision', 'Revise today', html`<b data-count="${Q.today.length}">${Q.today.length}</b>`, (Q.today.length === 1 ? 'chapter' : 'chapters') + ' due' + (Q.waiting ? ' · ' + Q.waiting + ' waiting' : ''), html`<a class="btn sm" href="#/revision">Open Revision${icon('arrowR')}</a>`)}
+    ${rows.length ? html`<ul class="fm-list">${rows}</ul>` : html`<p class="small muted">${Q.upcoming.length ? 'Nothing due today. Next on ' + fmtDS(Q.upcoming[0].due) + '.' : 'Nothing due.'}</p>`}</div>`;
+  // the full papers: the next one planned, or once they're all behind you, the ones still without marks
+  const open = M.mocks.filter((x) => x.status !== 'skipped' && x.score == null), nx = sortBy(open.filter((x) => x.date >= t), (x) => x.date)[0];
+  const gaps = sortBy(open.filter((x) => x.date < t), (x) => x.date), taken = sortBy(M.mocks.filter((x) => x.score != null), (x) => x.takenAt || x.date);
+  const row = (x, say) => html`<li ${raw('data-morph="mock-' + x.id + '"')}><i class="dot" style="--c:${W(x.subject).c}"></i><span class="li-main"><b>${W(x.subject).code} ${W(x.subject).short}</b><small>${say}</small></span>${x.score != null ? html`<span class="fm-mk">${bullet(x.score * 100, { pass: Math.round(pass * 100), target: Math.round(x.target * 100) })}<b class="num">${Math.round(x.score * 100)}</b></span>` : html`<a class="btn sm ghost" href="#/mocks?id=${x.id}">Enter marks</a>`}</li>`;
+  const recent = taken.slice(-3).reverse().map((x) => row(x, fmtD(x.takenAt || x.date) + (x.score < pass ? ' · below pass' : '')));
+  const mock = html`<div class="fm-col">${nx
+    ? head('mocks', 'Next full paper', html`<b>${W(nx.subject).code} ${W(nx.subject).short}</b>`, (nx.date === t ? 'today' : fmtD(nx.date) + ' · in ' + plural(diff(t, nx.date), 'day')) + ' · target ' + Math.round(nx.target * 100), html`<a class="btn sm" href="#/mocks?id=${nx.id}">${nx.date <= t ? 'Enter marks' : 'Mock Tests'}${icon('arrowR')}</a>`)
+    : gaps.length ? head('mocks', 'Full papers', html`<b>${gaps.length}</b>`, 'without marks · write or enter them', html`<a class="btn sm" href="#/mocks">Mock Tests${icon('arrowR')}</a>`)
+      : head('mocks', 'Full papers', html`<b>${taken.length}</b>`, 'written · the last three', html`<a class="btn sm" href="#/mocks">Mock Tests${icon('arrowR')}</a>`)}
+    ${!nx && gaps.length ? html`<ul class="fm-list">${gaps.slice(-3).reverse().map((x) => row(x, 'planned for ' + fmtD(x.date)))}</ul>` : recent.length ? html`<ul class="fm-list">${recent}</ul>` : html`<p class="small muted">No marks entered yet.</p>`}</div>`;
   return card({
     cls: 'final-card', id: 'final-month', title: 'Final month', icon: 'flag',
-    sub: (d1 > 0 ? plural(d1, 'day') + ' to Paper 1' : d1 === 0 ? 'Paper 1 today' : 'The exams are on') + ' · revise, write full papers, mark them the same day',
-    body: html`<div class="fm-grid">${rev}${mock}${exams}</div>`
+    sub: (d1 > 0 ? plural(d1, 'day') + ' to Paper 1' : d1 === 0 ? 'Paper 1 today' : 'The exams are on') + ' · full papers by their marks, then the six papers ringed by how much of each has had R3',
+    body: html`${road}<div class="fm-grid">${rev}${mock}</div>`
   });
 }
 

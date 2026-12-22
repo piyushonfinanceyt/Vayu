@@ -2,11 +2,12 @@
    day clock: its timetable on a 24-hour ring, a live hand on today), the chapters
    planned for it, mark the day Done / Partial / Missed with hours and pages, the 8 phases, every day by week with a
    day-type filter, and how the plan works. Same targets and rules as the original "Today" tab. */
-import { html, raw, esc, fmt1, fmtN, fmtD, fmtDS, fmtDL, plural, diff, addDays, isDate, typeName, fmtClock, nowMin } from '../util.js';
+import { html, raw, esc, fmt1, fmtN, fmtD, fmtDS, fmtDL, plural, diff, addDays, sum, isDate, typeName, fmtClock, nowMin } from '../util.js';
 import { icon } from '../icons.js';
 import { card, chip, meter, seg, status } from '../components.js';
 import { replan, PACES, paceNow } from '../replan.js';
 import { spot, dayClock } from '../charts.js';
+import { phaseRoad, columns } from '../graphics.js';
 import { dur } from '../studyday.js';
 import { recSeg, numField, hoursStepper, planText, dayStatusChip, typeChip, TYPE_ICON } from './parts.js';
 import { pref, setPref, isOpen } from '../prefs.js';
@@ -118,6 +119,9 @@ function catchUpCard(M) {
 }
 function dayLogCard(M, d) {
   const r = d.rec, hp = d.target ? (+r.hrs || 0) / d.target : 0, future = d.date > M.t;
+  // the fortnight up to this day, each day against its target
+  const fort = M.days.filter((x) => x.date <= d.date && x.date <= M.t).slice(-14), top = Math.max(1, ...fort.map((x) => Math.max(M.hoursOn(x.date), +x.target || 0)));
+  const last14 = future || fort.length < 2 ? '' : html`<div class="dl-14"><span class="lbl">Hours, the last ${fort.length} days</span>${columns(fort.map((x) => { const h = M.hoursOn(x.date); return { v: h / top, g: (+x.target || 0) / top, c: x.target && h >= x.target ? 'var(--on-hero)' : 'color-mix(in srgb, var(--on-hero) 50%, transparent)', l: String(+x.date.slice(8)), on: x.date === d.date, tip: [fmtD(x.date), fmt1(h) + ' of ' + fmt1(x.target) + ' h'] }; }))}</div>`;
   const fact = (k, v) => html`<div><span class="muted">${k}</span><b style="font-weight:500">${v}</b></div>`;
   return html`<section class="card hero day-log span-5" aria-label="Log for this day">
     <div class="between"><span class="lbl">${icon('logbook')} ${future ? 'Planned day' : 'Mark this day'}</span>${chip('+' + fmtN(d.xp) + ' XP')}</div>
@@ -126,18 +130,18 @@ function dayLogCard(M, d) {
       <div class="field" style="margin-top:14px"><span>Day status</span>${recSeg('days', d.date, 'status', r.status, [['done', 'Done', 'good'], ['partial', 'Partial', 'warn'], ['missed', 'Missed', 'bad']], 'Day status', { cls: 'on-hero' })}</div>
       <div class="fields" style="margin-top:12px">${numField('days', d.date, 'pages', r.pages, 'Pages read · target ' + d.pagesT, { pre: 'sp' })}</div>`}
     <div class="facts">${fact('Workout', r.workoutDone === 'Yes' ? 'Done' : r.workoutDone === 'No' ? 'Skipped' : '—')}${fact('Steps', r.steps == null ? '—' : fmtN(r.steps))}${fact('Push-ups', r.pushups == null ? '—' : r.pushups + ' / ' + d.pushT)}${fact('Daily quests', d.questsDone + ' / 8')}</div>
+    ${last14}
     <div class="row wrap" style="margin-top:14px"><a class="btn primary" href="#/log?date=${d.date > M.t ? M.t : d.date}" data-morph-from="day-${d.date}">${icon('edit')}${d.logged ? 'Edit the 10 PM log' : 'Full 10 PM log'}</a></div>
   </section>`;
 }
 function phasesCard(M) {
   const t = M.t;
   return card({
-    cls: 'span-5', title: 'The 8 phases', icon: 'flag', sub: 'Daily study target per phase · edit in Settings',
-    body: html`<ul class="phases">${M.phases.map((p) => {
-      const s = diff(p.from, t), e = diff(t, p.to), k = t > p.to ? 'done' : t < p.from ? 'next' : 'now';
-      const pc = k === 'done' ? 1 : k === 'now' ? (s + 1) / (diff(p.from, p.to) + 1) : 0;
-      return html`<li><span><b>${p.name}</b><br><small class="muted">${fmtDS(p.from)} – ${fmtDS(p.to)} · ${p.hrs} h a day</small></span>${k === 'now' ? chip('Now · ' + plural(e, 'day') + ' left', 'ink') : k === 'done' ? chip('Done', '') : chip('In ' + plural(-s, 'day'), 'line')}${meter(pc, { thin: true, label: p.name + ' elapsed' })}</li>`;
-    })}</ul>`
+    cls: 'span-7 phase-card', title: 'The 8 phases', icon: 'flag', sub: 'At their real dates, with the hours a day you logged against the target · edit in Settings',
+    body: phaseRoad(M.phases.map((p) => {
+      const k = t > p.to ? 'done' : t < p.from ? 'next' : 'now', past = M.days.filter((d) => d.date >= p.from && d.date <= p.to && d.date < t);
+      return { name: p.name, from: p.from, to: p.to, hrs: p.hrs, k, p: k === 'done' ? 1 : k === 'now' ? (diff(p.from, t) + 1) / (diff(p.from, p.to) + 1) : 0, avg: past.length ? sum(past, (d) => M.hoursOn(d.date)) / past.length : null };
+    }), t)
   });
 }
 function daysCard(M, date) {
@@ -191,9 +195,9 @@ function weekSummary(M, d) {
   const w = M.weeks[d.week - 1];
   const tips = w.days.map((x) => fmtD(x.date) + ' · ' + typeName(x.type));
   return card({
-    cls: 'span-7', title: 'Week ' + w.n + ' · ' + fmtDS(w.start) + ' – ' + fmtDS(w.end), icon: 'clock',
+    cls: 'span-5', title: 'Week ' + w.n + ' · ' + fmtDS(w.start) + ' – ' + fmtDS(w.end), icon: 'clock',
     sub: fmt1(w.hrs) + ' of ' + fmt1(w.target) + ' h logged · ' + fmtN(w.xp) + ' XP',
     actions: html`<span class="legend" style="margin:0"><span><i class="key" style="--c:var(--line-2)"></i>logged</span><span><i class="key hatch"></i>planned</span></span>`,
-    body: spot('plan-week', 'bars', { labels: w.days.map((x) => fmtD(x.date).slice(0, 6)), tips, values: w.days.map((x) => (x.date <= M.t ? +x.rec.hrs || 0 : null)), targets: w.days.map((x) => x.target), highlight: w.days.findIndex((x) => x.date === d.date), fmt: (v) => fmt1(v) + ' h', height: 210, ariaLabel: 'Study hours logged against the plan for each day of week ' + w.n })
+    body: spot('plan-week', 'bars', { labels: w.days.map((x) => fmtD(x.date).slice(0, 6)), tips, values: w.days.map((x) => (x.date <= M.t ? +x.rec.hrs || 0 : null)), targets: w.days.map((x) => x.target), highlight: w.days.findIndex((x) => x.date === d.date), fmt: (v) => fmt1(v) + ' h', height: innerWidth > 1100 ? 350 : 210, ariaLabel: 'Study hours logged against the plan for each day of week ' + w.n })
   });
 }

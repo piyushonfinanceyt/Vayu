@@ -3,10 +3,13 @@
    for the next 7 days. */
 import { html, raw, esc, fmt1, fmtD, fmtDS, sortBy, sum, pct, typeName, plural, todayStr } from '../util.js';
 import { icon } from '../icons.js';
-import { card, chip, ring, meter, empty, linkBtn, seg } from '../components.js';
+import { card, chip, status, ring, meter, empty, linkBtn, seg } from '../components.js';
 import { bind } from './parts.js';
 import { pref, setPref } from '../prefs.js';
 import { renderSoon } from '../router.js';
+import { passStack } from '../graphics.js';
+import { revisionForecast, DOSE } from '../revise.js';
+import { EXAM } from '../drill.js';
 import * as store from '../store.js';
 import { cardsDue, drillCards, openCardForm, openBulk } from '../cards.js';
 
@@ -23,6 +26,26 @@ function dueCard(M) {
     body: html`${Q.today.length ? html`<ul class="list rq-list">${Q.today.map(row)}</ul>` : empty('Nothing due today. Chapters fall due a few days after you finish them.', '', 'checkCircle')}
       ${Q.waiting ? html`<p class="hint">${plural(Q.waiting, 'more chapter')} waiting. They move up as you tick these off.</p>` : ''}
       ${soon.length ? html`<p class="hint">Coming up: ${soon.map((x) => '#' + x.c.id + ' ' + x.round + ' on ' + fmtDS(x.due)).join(' · ')}</p>` : ''}`
+  });
+}
+
+// the rest of revision, played forward to the last paper at the daily dose: one block per chapter pass
+function aheadCard(M) {
+  const last = Object.values(EXAM).sort().pop();
+  if (M.t < M.st.revisionStart || M.t > last) return '';
+  const F = revisionForecast(M.revq, M.chapters, M.t, DOSE.revision), W = (k) => M.WMAP[k];
+  if (!F.passes && !F.left.length) return '';
+  const days = F.days.map((d) => ({ date: d.date, exam: d.exam ? W(d.exam) : null, items: sortBy(d.items, (x) => W(x.c.subject).code + (x.round === 'R3' ? 0 : 1)).map((x) => ({ c: x.c, round: x.round, w: W(x.c.subject) })) })).slice(0, 28);
+  const by = {}; F.left.forEach((x) => { by[x.c.subject] = (by[x.c.subject] || 0) + 1; });
+  const open = M.chapters.filter((c) => c.status !== 'done').length, used = M.worlds.filter((w) => days.some((d) => d.items.some((x) => x.w.key === w.key)));
+  const say = F.left.length ? plural(F.left.length, 'chapter') + ' would still be waiting for a pass on the eve of the paper: ' + M.worlds.filter((w) => by[w.key]).map((w) => w.code + ' ' + by[w.key]).join(', ') + '. Do those first, or do more than ' + DOSE.revision + ' a day.'
+    : 'Every pass fits before its paper. The last one falls on ' + fmtDS(F.last) + '.';
+  return card({
+    id: 'rev-ahead', cls: 'rev-ahead', title: 'Revision ahead', icon: 'calendar', sub: plural(F.passes, 'pass', 'passes') + ' from today at ' + DOSE.revision + ' a day, most urgent first · one block is one chapter',
+    actions: F.left.length ? status(F.left.length + ' won’t fit', 'warn') : status('All fit', 'good'),
+    body: html`${passStack(days, DOSE.revision, M.t)}
+      <div class="legend">${used.map((w) => html`<span><i class="dot" style="--c:${w.c}"></i>${w.code} ${w.short}</span>`)}<span><i class="gs-key r2"></i>R2</span><span><i class="gs-key r3"></i>R3</span></div>
+      <p class="hint">${say}${open ? ' ' + plural(open, 'chapter') + ' without R1 ' + (open === 1 ? 'isn’t' : 'aren’t') + ' counted.' : ''}</p>`
   });
 }
 
@@ -67,7 +90,7 @@ export default {
       cls: 'span-5', title: 'The next 7 days', icon: 'calendar', sub: 'Revision dose for each day of the plan',
       body: next.length ? html`<ol class="timeline">${next.map((d) => html`<li class="${d.date === M.t ? 'today' : ''}"><span class="tl-date">${d.date === M.t ? 'Today' : fmtD(d.date)}</span><span class="tl-body"><a href="#/study-plan?date=${d.date}" style="text-decoration:none"><b>${d.rev}</b></a><small>${typeName(d.type)}${/Revision/.test(d.type) ? ' · ' + String(d.main).split('\n')[0] : ''}</small></span></li>`)}</ol>` : empty('The plan has ended.', '', 'calendar')
     });
-    return html`${dueCard(M)}${tiles}${cardsCard(M)}${queues}<div class="grid">${bySubj}${upcoming}</div>`;
+    return html`${dueCard(M)}${aheadCard(M)}${tiles}${cardsCard(M)}${queues}<div class="grid">${bySubj}${upcoming}</div>`;
   },
   segs: { 'card-paper': (v) => { setPref('cardPaper', v); renderSoon(); } },
   actions: {

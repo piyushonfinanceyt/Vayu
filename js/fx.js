@@ -266,10 +266,10 @@ function marks(box) {   // key → { el, v, kind }
     out.set('chart|' + c.dataset.chart, { v: 1 });
     c.querySelectorAll('.bar').forEach((b) => { try { const bb = b.getBBox(); add('c|' + c.dataset.chart + '|' + Math.round(bb.x), b, bb.height, 'y'); } catch (e) { /* not drawn */ } });
   });
-  box.querySelectorAll('svg.mini-bars').forEach((s) => {
+  box.querySelectorAll('.gcols').forEach((s) => {   // the small column charts (graphics.js)
     const o = 'm|' + owner(s, box), i = (seen[o] = (seen[o] || 0) + 1);
     out.set(o + '#' + i, { v: 1 });
-    s.querySelectorAll('.bar').forEach((b) => { try { const bb = b.getBBox(); add(o + '#' + i + '|' + Math.round(bb.x), b, bb.height, 'y'); } catch (e) { /* not drawn */ } });
+    s.querySelectorAll('.gcol').forEach((g, j) => { const b = g.querySelector('i'); if (b) add(o + '#' + i + '|' + j, b, parseFloat(b.style.height) || 0, 'y'); });
   });
   box.querySelectorAll('.bullet').forEach((bl) => {
     const o = 'b|' + owner(bl, box), i = (seen[o] = (seen[o] || 0) + 1), v = bl.querySelector('.b-val');
